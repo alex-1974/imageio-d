@@ -1,0 +1,66 @@
+name: compiler checks
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop, main]
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    name: Fast baseline / ${{ matrix.compiler }}
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.base_ref == 'develop')
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [dmd-2.111.0, ldc-1.41.0]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ${{ matrix.compiler }}
+          dub: '1.40.0'
+      - name: Run fast baseline with the actual compiler executable
+        env:
+          EXPECTED: ${{ matrix.compiler }}
+          DUB: dub
+        run: python3 tools/test-compiler-matrix.py --compiler "$DC" --expected "$EXPECTED" --fast --output evidence/compiler-matrix/fast
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fast-${{ matrix.compiler }}
+          path: evidence/compiler-matrix/fast/
+          if-no-files-found: error
+
+  controlled:
+    name: Controlled Linux comparison / ${{ matrix.compiler }}
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [dmd-2.111.0, dmd-2.112.1, dmd-2.113.0, ldc-1.41.0, ldc-1.42.0, ldc-1.43.0]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ${{ matrix.compiler }}
+          dub: '1.40.0'
+      - name: Run six-version comparison entry
+        env:
+          EXPECTED: ${{ matrix.compiler }}
+          DUB: dub
+        run: python3 tools/test-compiler-matrix.py --compiler "$DC" --expected "$EXPECTED" --output evidence/compiler-matrix/controlled
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: controlled-${{ matrix.compiler }}
+          path: evidence/compiler-matrix/controlled/
+          if-no-files-found: error

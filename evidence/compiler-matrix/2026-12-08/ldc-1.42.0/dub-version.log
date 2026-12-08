@@ -1,0 +1,5 @@
+cwd: /home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption
+command: ["/home/alexander/.local/bin/dub-dlang-baseline", "--version"]
+DUB version 1.40.0, built on Mar 31 2025
+
+exit_code: 0

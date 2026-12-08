@@ -23,7 +23,9 @@ notes specialize but must not silently contradict them. Preserve research
 and active branch evidence. Work outside this repository requires an explicit
 request.
 
-**Status: Research repository only.** There is intentionally no public DUB
-package, production source tree, release tag or supported API yet.
-Research is not implementation admission. Only promote a concrete, tested,
-independently useful consumer capability after the relevant workspace gates.
+**Status: bounded public 0.1.x package; v0.1.1 is already released.**
+The earlier research-only paragraph contradicted the existing published tag and
+README. This branch forward-integrates only that already-published main baseline
+and adds compiler qualification. It does not admit new image semantics or merge
+or publish the separately held 0.1.2 candidate. Broader research still requires
+its own explicit admission and gates.

@@ -1,0 +1,911 @@
+{
+	"rootPackage": "imageio-d",
+	"configuration": "library",
+	"buildType": "debug",
+	"compiler": "dmd",
+	"architecture": [
+		"x86_64"
+	],
+	"platform": [
+		"linux",
+		"posix"
+	],
+	"packages": [
+		{
+			"path": "/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/",
+			"name": "imageio-d",
+			"version": "0.1.1",
+			"description": "Research-backed, format-neutral image I/O contracts and bounded TIFF reads for D",
+			"homepage": "https://github.com/alex-1974/imageio-d",
+			"authors": [
+				"Alexander Bernardi"
+			],
+			"copyright": "",
+			"license": "MIT",
+			"dependencies": [
+				"transport-d",
+				"compression-d"
+			],
+			"active": true,
+			"configuration": "library",
+			"targetType": "library",
+			"targetPath": "",
+			"targetName": "imageio-d",
+			"targetFileName": "libimageio-d.a",
+			"workingDirectory": "",
+			"mainSourceFile": "",
+			"dflags": [],
+			"lflags": [],
+			"libs": [],
+			"injectSourceFiles": [],
+			"copyFiles": [],
+			"extraDependencyFiles": [],
+			"versions": [],
+			"debugVersions": [],
+			"importPaths": [
+				"source/"
+			],
+			"cImportPaths": [],
+			"stringImportPaths": [],
+			"preGenerateCommands": [],
+			"postGenerateCommands": [],
+			"preBuildCommands": [],
+			"postBuildCommands": [],
+			"preRunCommands": [],
+			"postRunCommands": [],
+			"environments": {},
+			"buildEnvironments": {},
+			"runEnvironments": {},
+			"preGenerateEnvironments": {},
+			"postGenerateEnvironments": {},
+			"preBuildEnvironments": {},
+			"postBuildEnvironments": {},
+			"preRunEnvironments": {},
+			"postRunEnvironments": {},
+			"buildRequirements": [],
+			"options": [],
+			"files": [
+				{
+					"role": "source",
+					"path": "source/imageio/io.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/jpeg_io.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/package.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/png_read.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/png_write.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/region.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/tiff.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/tiff_big_write.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/tiff_deflate_write.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/tiff_jpeg_write.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/tiff_lzw_write.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/tiff_packbits_write.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/tiff_tile_write.d"
+				},
+				{
+					"role": "source",
+					"path": "source/imageio/tiff_write.d"
+				}
+			]
+		},
+		{
+			"path": "/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/",
+			"name": "compression-d",
+			"version": "0.3.0",
+			"description": "D-native, allocation-controlled compression and decompression codecs",
+			"homepage": "",
+			"authors": [
+				"d-geospatial-workspace"
+			],
+			"copyright": "",
+			"license": "BSD-3-Clause",
+			"dependencies": [],
+			"active": true,
+			"configuration": "library",
+			"targetType": "library",
+			"targetPath": ".build",
+			"targetName": "compression-d",
+			"targetFileName": "libcompression-d.a",
+			"workingDirectory": "",
+			"mainSourceFile": "",
+			"dflags": [],
+			"lflags": [],
+			"libs": [],
+			"injectSourceFiles": [],
+			"copyFiles": [],
+			"extraDependencyFiles": [],
+			"versions": [],
+			"debugVersions": [],
+			"importPaths": [
+				"source"
+			],
+			"cImportPaths": [],
+			"stringImportPaths": [],
+			"preGenerateCommands": [],
+			"postGenerateCommands": [],
+			"preBuildCommands": [],
+			"postBuildCommands": [],
+			"preRunCommands": [],
+			"postRunCommands": [],
+			"environments": {},
+			"buildEnvironments": {},
+			"runEnvironments": {},
+			"preGenerateEnvironments": {},
+			"postGenerateEnvironments": {},
+			"preBuildEnvironments": {},
+			"postBuildEnvironments": {},
+			"preRunEnvironments": {},
+			"postRunEnvironments": {},
+			"buildRequirements": [],
+			"options": [],
+			"files": [
+				{
+					"role": "source",
+					"path": "source/compression/bitstream.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/checksum.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/core.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/deflate.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/encode.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/framing.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/gzip.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/huffman.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/jpeg.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/lzw.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/package.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/packbits.d"
+				},
+				{
+					"role": "source",
+					"path": "source/compression/zlib.d"
+				},
+				{
+					"role": "unusedSource",
+					"path": "tests/framing_fixtures.d"
+				},
+				{
+					"role": "unusedSource",
+					"path": "tests/framing_tests.d"
+				},
+				{
+					"role": "unusedSource",
+					"path": "tests/huffman_tests.d"
+				},
+				{
+					"role": "unusedSource",
+					"path": "tests/inflate_fixtures.d"
+				},
+				{
+					"role": "unusedSource",
+					"path": "tests/inflate_tests.d"
+				},
+				{
+					"role": "unusedSource",
+					"path": "tests/jpeg_tests.d"
+				},
+				{
+					"role": "unusedSource",
+					"path": "tests/lzw_tests.d"
+				},
+				{
+					"role": "unusedSource",
+					"path": "tests/packbits_tests.d"
+				},
+				{
+					"role": "unusedSource",
+					"path": "tests/primitives_probe.d"
+				}
+			]
+		},
+		{
+			"path": "/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/",
+			"name": "transport-d",
+			"version": "0.2.1",
+			"description": "Shared bounded byte-resource transport for workspace consumers",
+			"homepage": "",
+			"authors": [],
+			"copyright": "",
+			"license": "MIT",
+			"dependencies": [
+				"error-d",
+				"containers-d"
+			],
+			"active": true,
+			"configuration": "library",
+			"targetType": "library",
+			"targetPath": "",
+			"targetName": "transport-d",
+			"targetFileName": "libtransport-d.a",
+			"workingDirectory": "",
+			"mainSourceFile": "",
+			"dflags": [],
+			"lflags": [],
+			"libs": [],
+			"injectSourceFiles": [],
+			"copyFiles": [],
+			"extraDependencyFiles": [],
+			"versions": [],
+			"debugVersions": [],
+			"importPaths": [
+				"source/"
+			],
+			"cImportPaths": [],
+			"stringImportPaths": [],
+			"preGenerateCommands": [],
+			"postGenerateCommands": [],
+			"preBuildCommands": [],
+			"postBuildCommands": [],
+			"preRunCommands": [],
+			"postRunCommands": [],
+			"environments": {},
+			"buildEnvironments": {},
+			"runEnvironments": {},
+			"preGenerateEnvironments": {},
+			"postGenerateEnvironments": {},
+			"preBuildEnvironments": {},
+			"postBuildEnvironments": {},
+			"preRunEnvironments": {},
+			"postRunEnvironments": {},
+			"buildRequirements": [],
+			"options": [],
+			"files": [
+				{
+					"role": "source",
+					"path": "source/transport/async.d"
+				},
+				{
+					"role": "source",
+					"path": "source/transport/buffer.d"
+				},
+				{
+					"role": "source",
+					"path": "source/transport/exchange.d"
+				},
+				{
+					"role": "source",
+					"path": "source/transport/http.d"
+				},
+				{
+					"role": "source",
+					"path": "source/transport/http_curl.d"
+				},
+				{
+					"role": "source",
+					"path": "source/transport/observe.d"
+				},
+				{
+					"role": "source",
+					"path": "source/transport/package.d"
+				},
+				{
+					"role": "source",
+					"path": "source/transport/source.d"
+				},
+				{
+					"role": "source",
+					"path": "source/transport/stream.d"
+				}
+			]
+		},
+		{
+			"path": "/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/",
+			"name": "containers-d",
+			"version": "0.3.1",
+			"description": "High-performance generic container primitives",
+			"homepage": "https://github.com/alex-1974/containers-d",
+			"authors": [
+				"Alexander Bernardi"
+			],
+			"copyright": "Copyright © 2026 Alexander Bernardi",
+			"license": "MIT",
+			"dependencies": [],
+			"active": true,
+			"configuration": "library",
+			"targetType": "library",
+			"targetPath": "",
+			"targetName": "containers-d",
+			"targetFileName": "libcontainers-d.a",
+			"workingDirectory": "",
+			"mainSourceFile": "",
+			"dflags": [],
+			"lflags": [],
+			"libs": [],
+			"injectSourceFiles": [],
+			"copyFiles": [],
+			"extraDependencyFiles": [],
+			"versions": [],
+			"debugVersions": [],
+			"importPaths": [
+				"source/"
+			],
+			"cImportPaths": [],
+			"stringImportPaths": [],
+			"preGenerateCommands": [],
+			"postGenerateCommands": [],
+			"preBuildCommands": [],
+			"postBuildCommands": [],
+			"preRunCommands": [],
+			"postRunCommands": [],
+			"environments": {},
+			"buildEnvironments": {},
+			"runEnvironments": {},
+			"preGenerateEnvironments": {},
+			"postGenerateEnvironments": {},
+			"preBuildEnvironments": {},
+			"postBuildEnvironments": {},
+			"preRunEnvironments": {},
+			"postRunEnvironments": {},
+			"buildRequirements": [],
+			"options": [],
+			"files": [
+				{
+					"role": "source",
+					"path": "source/containers/blocking_queue.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/internal/element_lifetime.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/internal/inline_storage.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/internal/ring_sequence.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/internal/runtime_storage.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/internal/static_vector.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/internal/storage_contract.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/package.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/ring_buffer.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/runtime_ring_buffer.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/scratch_buffer.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/segmented_buffer.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/static_vector.d"
+				},
+				{
+					"role": "source",
+					"path": "source/containers/work_stealing_deque.d"
+				}
+			]
+		},
+		{
+			"path": "/home/alexander/.dub/packages/error-d/0.4.2/error-d/",
+			"name": "error-d",
+			"version": "0.4.2",
+			"description": "Typed result values with explicit ownership and error domains for D",
+			"homepage": "",
+			"authors": [
+				"Alexander Bernardi"
+			],
+			"copyright": "Copyright © 2026 Alexander Bernardi",
+			"license": "MIT",
+			"dependencies": [],
+			"active": true,
+			"configuration": "library",
+			"targetType": "library",
+			"targetPath": "",
+			"targetName": "error-d",
+			"targetFileName": "liberror-d.a",
+			"workingDirectory": "",
+			"mainSourceFile": "",
+			"dflags": [],
+			"lflags": [],
+			"libs": [],
+			"injectSourceFiles": [],
+			"copyFiles": [],
+			"extraDependencyFiles": [],
+			"versions": [],
+			"debugVersions": [],
+			"importPaths": [
+				"source"
+			],
+			"cImportPaths": [],
+			"stringImportPaths": [],
+			"preGenerateCommands": [],
+			"postGenerateCommands": [],
+			"preBuildCommands": [],
+			"postBuildCommands": [],
+			"preRunCommands": [],
+			"postRunCommands": [],
+			"environments": {},
+			"buildEnvironments": {},
+			"runEnvironments": {},
+			"preGenerateEnvironments": {},
+			"postGenerateEnvironments": {},
+			"preBuildEnvironments": {},
+			"postBuildEnvironments": {},
+			"preRunEnvironments": {},
+			"postRunEnvironments": {},
+			"buildRequirements": [],
+			"options": [],
+			"files": [
+				{
+					"role": "source",
+					"path": "source/error_d.d"
+				}
+			]
+		}
+	],
+	"targets": [
+		{
+			"rootPackage": "imageio-d",
+			"packages": [
+				"imageio-d"
+			],
+			"rootConfiguration": "library",
+			"buildSettings": {
+				"targetType": 6,
+				"targetPath": "/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption",
+				"targetName": "imageio-d",
+				"workingDirectory": "",
+				"mainSourceFile": "",
+				"dflags": [],
+				"lflags": [],
+				"libs": [],
+				"linkerFiles": [
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/.build/libcompression-d.a",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/libtransport-d.a",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/libcontainers-d.a",
+					"/home/alexander/.dub/packages/error-d/0.4.2/error-d/liberror-d.a"
+				],
+				"sourceFiles": [
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/io.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/jpeg_io.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/package.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/png_read.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/png_write.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/region.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/tiff.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/tiff_big_write.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/tiff_deflate_write.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/tiff_jpeg_write.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/tiff_lzw_write.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/tiff_packbits_write.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/tiff_tile_write.d",
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/imageio/tiff_write.d"
+				],
+				"injectSourceFiles": [],
+				"copyFiles": [],
+				"extraDependencyFiles": [],
+				"versions": [
+					"Have_imageio_d",
+					"Have_compression_d",
+					"Have_transport_d",
+					"Have_containers_d",
+					"Have_error_d"
+				],
+				"debugVersions": [],
+				"versionFilters": [],
+				"debugVersionFilters": [],
+				"importPaths": [
+					"/home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption/source/",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/",
+					"/home/alexander/.dub/packages/error-d/0.4.2/error-d/source"
+				],
+				"cImportPaths": [],
+				"stringImportPaths": [],
+				"importFiles": [],
+				"stringImportFiles": [],
+				"preGenerateCommands": [],
+				"postGenerateCommands": [],
+				"preBuildCommands": [],
+				"postBuildCommands": [],
+				"preRunCommands": [],
+				"postRunCommands": [],
+				"environments": {},
+				"buildEnvironments": {},
+				"runEnvironments": {},
+				"preGenerateEnvironments": {},
+				"postGenerateEnvironments": {},
+				"preBuildEnvironments": {},
+				"postBuildEnvironments": {},
+				"preRunEnvironments": {},
+				"postRunEnvironments": {},
+				"requirements": [],
+				"options": [
+					"debugMode",
+					"debugInfo",
+					"warningsAsErrors"
+				]
+			},
+			"cacheArtifactPath": "/home/alexander/.dub/cache/imageio-d/0.1.1/build/library-debug-fcinQnkPvgtCUxBeXrmb6Q/libimageio-d.a",
+			"dependencies": [
+				"compression-d",
+				"transport-d"
+			],
+			"linkDependencies": [
+				"compression-d",
+				"transport-d",
+				"containers-d",
+				"error-d"
+			]
+		},
+		{
+			"rootPackage": "compression-d",
+			"packages": [
+				"compression-d"
+			],
+			"rootConfiguration": "library",
+			"buildSettings": {
+				"targetType": 6,
+				"targetPath": "/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/.build",
+				"targetName": "compression-d",
+				"workingDirectory": "",
+				"mainSourceFile": "",
+				"dflags": [],
+				"lflags": [],
+				"libs": [],
+				"linkerFiles": [],
+				"sourceFiles": [
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/bitstream.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/checksum.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/core.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/deflate.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/encode.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/framing.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/gzip.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/huffman.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/jpeg.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/lzw.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/package.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/packbits.d",
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source/compression/zlib.d"
+				],
+				"injectSourceFiles": [],
+				"copyFiles": [],
+				"extraDependencyFiles": [],
+				"versions": [
+					"Have_compression_d"
+				],
+				"debugVersions": [],
+				"versionFilters": [],
+				"debugVersionFilters": [],
+				"importPaths": [
+					"/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source"
+				],
+				"cImportPaths": [],
+				"stringImportPaths": [],
+				"importFiles": [],
+				"stringImportFiles": [],
+				"preGenerateCommands": [],
+				"postGenerateCommands": [],
+				"preBuildCommands": [],
+				"postBuildCommands": [],
+				"preRunCommands": [],
+				"postRunCommands": [],
+				"environments": {},
+				"buildEnvironments": {},
+				"runEnvironments": {},
+				"preGenerateEnvironments": {},
+				"postGenerateEnvironments": {},
+				"preBuildEnvironments": {},
+				"postBuildEnvironments": {},
+				"preRunEnvironments": {},
+				"postRunEnvironments": {},
+				"requirements": [],
+				"options": [
+					"debugMode",
+					"debugInfo",
+					"warningsAsErrors"
+				]
+			},
+			"cacheArtifactPath": "/home/alexander/.dub/cache/compression-d/0.3.0/build/library-debug-Caim-h9Bnqw_fH0eKFNk9A/libcompression-d.a",
+			"dependencies": [],
+			"linkDependencies": []
+		},
+		{
+			"rootPackage": "transport-d",
+			"packages": [
+				"transport-d"
+			],
+			"rootConfiguration": "library",
+			"buildSettings": {
+				"targetType": 6,
+				"targetPath": "/home/alexander/.dub/packages/transport-d/0.2.1/transport-d",
+				"targetName": "transport-d",
+				"workingDirectory": "",
+				"mainSourceFile": "",
+				"dflags": [],
+				"lflags": [],
+				"libs": [],
+				"linkerFiles": [
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/libcontainers-d.a",
+					"/home/alexander/.dub/packages/error-d/0.4.2/error-d/liberror-d.a"
+				],
+				"sourceFiles": [
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/transport/async.d",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/transport/buffer.d",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/transport/exchange.d",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/transport/http.d",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/transport/http_curl.d",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/transport/observe.d",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/transport/package.d",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/transport/source.d",
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/transport/stream.d"
+				],
+				"injectSourceFiles": [],
+				"copyFiles": [],
+				"extraDependencyFiles": [],
+				"versions": [
+					"Have_transport_d",
+					"Have_containers_d",
+					"Have_error_d"
+				],
+				"debugVersions": [],
+				"versionFilters": [],
+				"debugVersionFilters": [],
+				"importPaths": [
+					"/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source/",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/",
+					"/home/alexander/.dub/packages/error-d/0.4.2/error-d/source"
+				],
+				"cImportPaths": [],
+				"stringImportPaths": [],
+				"importFiles": [],
+				"stringImportFiles": [],
+				"preGenerateCommands": [],
+				"postGenerateCommands": [],
+				"preBuildCommands": [],
+				"postBuildCommands": [],
+				"preRunCommands": [],
+				"postRunCommands": [],
+				"environments": {},
+				"buildEnvironments": {},
+				"runEnvironments": {},
+				"preGenerateEnvironments": {},
+				"postGenerateEnvironments": {},
+				"preBuildEnvironments": {},
+				"postBuildEnvironments": {},
+				"preRunEnvironments": {},
+				"postRunEnvironments": {},
+				"requirements": [],
+				"options": [
+					"debugMode",
+					"debugInfo",
+					"warningsAsErrors"
+				]
+			},
+			"cacheArtifactPath": "/home/alexander/.dub/cache/transport-d/0.2.1/build/library-debug-WCwTacBBYPGVgaan6DVSbg/libtransport-d.a",
+			"dependencies": [
+				"containers-d",
+				"error-d"
+			],
+			"linkDependencies": [
+				"containers-d",
+				"error-d"
+			]
+		},
+		{
+			"rootPackage": "containers-d",
+			"packages": [
+				"containers-d"
+			],
+			"rootConfiguration": "library",
+			"buildSettings": {
+				"targetType": 6,
+				"targetPath": "/home/alexander/.dub/packages/containers-d/0.3.1/containers-d",
+				"targetName": "containers-d",
+				"workingDirectory": "",
+				"mainSourceFile": "",
+				"dflags": [],
+				"lflags": [],
+				"libs": [],
+				"linkerFiles": [],
+				"sourceFiles": [
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/blocking_queue.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/internal/element_lifetime.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/internal/inline_storage.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/internal/ring_sequence.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/internal/runtime_storage.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/internal/static_vector.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/internal/storage_contract.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/package.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/ring_buffer.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/runtime_ring_buffer.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/scratch_buffer.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/segmented_buffer.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/static_vector.d",
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/containers/work_stealing_deque.d"
+				],
+				"injectSourceFiles": [],
+				"copyFiles": [],
+				"extraDependencyFiles": [],
+				"versions": [
+					"Have_containers_d"
+				],
+				"debugVersions": [],
+				"versionFilters": [],
+				"debugVersionFilters": [],
+				"importPaths": [
+					"/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source/"
+				],
+				"cImportPaths": [],
+				"stringImportPaths": [],
+				"importFiles": [],
+				"stringImportFiles": [],
+				"preGenerateCommands": [],
+				"postGenerateCommands": [],
+				"preBuildCommands": [],
+				"postBuildCommands": [],
+				"preRunCommands": [],
+				"postRunCommands": [],
+				"environments": {},
+				"buildEnvironments": {},
+				"runEnvironments": {},
+				"preGenerateEnvironments": {},
+				"postGenerateEnvironments": {},
+				"preBuildEnvironments": {},
+				"postBuildEnvironments": {},
+				"preRunEnvironments": {},
+				"postRunEnvironments": {},
+				"requirements": [],
+				"options": [
+					"debugMode",
+					"debugInfo",
+					"warningsAsErrors"
+				]
+			},
+			"cacheArtifactPath": "/home/alexander/.dub/cache/containers-d/0.3.1/build/library-debug-cI_uYwS_4v2uJybUg8iAzA/libcontainers-d.a",
+			"dependencies": [],
+			"linkDependencies": []
+		},
+		{
+			"rootPackage": "error-d",
+			"packages": [
+				"error-d"
+			],
+			"rootConfiguration": "library",
+			"buildSettings": {
+				"targetType": 6,
+				"targetPath": "/home/alexander/.dub/packages/error-d/0.4.2/error-d",
+				"targetName": "error-d",
+				"workingDirectory": "",
+				"mainSourceFile": "",
+				"dflags": [],
+				"lflags": [],
+				"libs": [],
+				"linkerFiles": [],
+				"sourceFiles": [
+					"/home/alexander/.dub/packages/error-d/0.4.2/error-d/source/error_d.d"
+				],
+				"injectSourceFiles": [],
+				"copyFiles": [],
+				"extraDependencyFiles": [],
+				"versions": [
+					"Have_error_d"
+				],
+				"debugVersions": [],
+				"versionFilters": [],
+				"debugVersionFilters": [],
+				"importPaths": [
+					"/home/alexander/.dub/packages/error-d/0.4.2/error-d/source"
+				],
+				"cImportPaths": [],
+				"stringImportPaths": [],
+				"importFiles": [],
+				"stringImportFiles": [],
+				"preGenerateCommands": [],
+				"postGenerateCommands": [],
+				"preBuildCommands": [],
+				"postBuildCommands": [],
+				"preRunCommands": [],
+				"postRunCommands": [],
+				"environments": {},
+				"buildEnvironments": {},
+				"runEnvironments": {},
+				"preGenerateEnvironments": {},
+				"postGenerateEnvironments": {},
+				"preBuildEnvironments": {},
+				"postBuildEnvironments": {},
+				"preRunEnvironments": {},
+				"postRunEnvironments": {},
+				"requirements": [],
+				"options": [
+					"debugMode",
+					"debugInfo",
+					"warningsAsErrors"
+				]
+			},
+			"cacheArtifactPath": "/home/alexander/.dub/cache/error-d/0.4.2/build/library-debug-MrsYE1jUL7z_W4-agDQC0Q/liberror-d.a",
+			"dependencies": [],
+			"linkDependencies": []
+		}
+	]
+}
