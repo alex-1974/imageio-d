@@ -38,6 +38,26 @@ with tempfile.TemporaryDirectory(prefix='imageio-native-tiff-') as directory:
         if accepted:
             positive.add(name)
     scalar_count = 0
+    # A present invalid type zero must not be confused with an absent tag.
+    for big in [False, True]:
+        for little in [False, True]:
+            for empty in [False, True]:
+                case = fixture.make(f'format-type-zero-{big}-{little}-{empty}',
+                    big=big,little=little,format_values=[] if empty else [2,2,2])
+                path = Path(case['path'])
+                data = bytearray(path.read_bytes())
+                order = 'little' if little else 'big'
+                offset, size, count_size = (16,20,8) if big else (8,12,2)
+                count = int.from_bytes(data[offset:offset+count_size],order)
+                for i in range(count):
+                    p = offset + count_size + i*size
+                    if int.from_bytes(data[p:p+2],order)==339:
+                        data[p+2:p+4]=b'\0\0'
+                        break
+                else:
+                    raise AssertionError('missing negative SampleFormat tag')
+                path.write_bytes(data)
+                cases.append(case)
     for case in cases:
         if case['name'] not in positive:
             continue

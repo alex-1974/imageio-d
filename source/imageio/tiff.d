@@ -74,6 +74,7 @@ struct TiffImageInfo
     uint bitsPerSample;
     private TiffTagReference bitsPerSampleValues;
     private TiffTagReference sampleFormatValues;
+    private size_t sampleFormatTags;
     private bool unsignedSamples = true;
     uint compression = 1;
     uint photometric;
@@ -567,7 +568,7 @@ private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
             case 278: info.rowsPerStrip = scalar; break;
             case 284: info.planarConfiguration = scalar; break;
             case 317: info.predictor = scalar; break;
-            case 339: info.sampleFormatValues = reference; break;
+            case 339: info.sampleFormatValues = reference; ++info.sampleFormatTags; break;
             case 322: info.tileWidth = scalar; break;
             case 323: info.tileLength = scalar; break;
             case 273: info.stripOffsets = reference; break;
@@ -647,7 +648,7 @@ private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
             case 278: info.rowsPerStrip = cast(uint) scalar; break;
             case 284: info.planarConfiguration = cast(uint) scalar; break;
             case 317: info.predictor = cast(uint) scalar; break;
-            case 339: info.sampleFormatValues = reference; break;
+            case 339: info.sampleFormatValues = reference; ++info.sampleFormatTags; break;
             case 322: info.tileWidth = cast(uint) scalar; break;
             case 323: info.tileLength = cast(uint) scalar; break;
             case 273: info.stripOffsets = reference; break;
@@ -1288,10 +1289,10 @@ private bool populateComponentBits(ByteSource source, ref TiffImageInfo info) @s
 private bool populateUnsignedSamples(ByteSource source, ref TiffImageInfo info) @safe
 {
     const reference = info.sampleFormatValues;
-    if (reference.type == 0)
+    if (info.sampleFormatTags == 0)
         return true;
     info.unsignedSamples = false;
-    if (reference.type != 3 || reference.count > 4 ||
+    if (info.sampleFormatTags != 1 || reference.type != 3 || reference.count > 4 ||
         reference.count != info.samplesPerPixel)
         return true;
     const values = readLongValues(source, reference, info.header.littleEndian,

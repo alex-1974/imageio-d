@@ -14,7 +14,7 @@ DUB=dub-dlang-baseline bash tools/test-compiler-matrix.sh
 
 The matrix runner tests units, an ordinary release build and the independent
 48-file/192-ROI GDAL multi-component TIFF control per compiler. It also checks the independent
-91-case Predictor-2/SampleFormat/asymmetric-value corpus. It rejects a
+99-case Predictor-2/SampleFormat/asymmetric-value corpus. It rejects a
 DUB version other than 1.40.0, prints the actual compiler/backend identity and
 leaves system compilers/global DUB registrations unchanged. `check.sh` without
 arguments preserves its historical bare-DMD/LDC smoke; that is not the controlled

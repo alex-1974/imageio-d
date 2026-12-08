@@ -14,7 +14,7 @@ guard now compares encoded and decoded sizes only for uncompressed data.
 The new public `experiments/native_tiff_regression` reuses the independent
 fixture generator and consumer, with additional independently GDAL-checked
 strip/tile/byte-order/word-carry/compression cases and signed/float/undefined/
-mixed rejection controls. It checks 91 cases, 74 positive native controls
+mixed rejection controls. It checks 99 cases, 74 positive native controls
 (6729 GDAL scalars), and 8356 exact whole/ROI scalar comparisons per compiler.
 The generator includes asymmetric bytes, unlike the earlier scaled-u8 RGB
 control; it also exercises genuinely smaller compressed strips. The final
