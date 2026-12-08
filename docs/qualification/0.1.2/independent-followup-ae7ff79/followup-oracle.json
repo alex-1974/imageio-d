@@ -1,0 +1,57 @@
+[
+  {
+    "name": "classic-be-u16-c3-multistrip",
+    "exact_source_scalars": 18,
+    "file_sha256": "07e3a4a061c8f62dc3f32013a61beaf569db6d8742e1f55ed6d83e7abbd86836"
+  },
+  {
+    "name": "classic-le-u16-c3-predictor2",
+    "exact_source_scalars": 18,
+    "file_sha256": "6cac8b9ca1d0f5a092c57968e546fc78e687e6f8b747751131fdd5fd24787385"
+  },
+  {
+    "name": "big-be-u16-c3-predictor2",
+    "exact_source_scalars": 18,
+    "file_sha256": "c886dddb819236f215bc30e00a482968b4ce45642c138025ec498b351d62ceca"
+  },
+  {
+    "name": "compact-le-strip-wrap",
+    "exact_source_scalars": 171,
+    "file_sha256": "108742d4ad2e2e071a31a52659fe3f9e171f3e5bc5aba89bfa56df6982cdae56"
+  },
+  {
+    "name": "compact-big-be-strip-wrap",
+    "exact_source_scalars": 228,
+    "file_sha256": "c19a8d6055031553b0acd2d4c599f6f0a66b09c7be5b612346f428a2f94d9982"
+  },
+  {
+    "name": "compact-le-tile-seam",
+    "exact_source_scalars": 153,
+    "file_sha256": "a368203d3ff288487a171da3452dbc4664c0aa351375837f1a6beab0c00a6d31"
+  },
+  {
+    "name": "compact-big-be-tile-seam-wrap",
+    "exact_source_scalars": 204,
+    "file_sha256": "ceb07c0973bcff4315be5c9ea210385e3591fd8429460b90c3d2e09d720bc8d6"
+  },
+  {
+    "name": "compact-le-strip-no-predictor",
+    "exact_source_scalars": 171,
+    "file_sha256": "2d1b4098d8cdf477f81b805f45314edb9b553c0559ce9daa83c6dcbd8dbc4a0c"
+  },
+  {
+    "name": "compact-be-u8-strip",
+    "exact_source_scalars": 171,
+    "file_sha256": "8ff975a836b1b5756b3ba149005bab773e0400a3183bb942efc2803474c83c0c"
+  },
+  {
+    "name": "explicit-unsigned-external",
+    "exact_source_scalars": 18,
+    "file_sha256": "7ad283c03740a678e6c7fa2e903a690d14c57cdc7e033ec966f018a806dc44b6"
+  },
+  {
+    "name": "explicit-unsigned-big-inline",
+    "exact_source_scalars": 18,
+    "file_sha256": "4076721df9d723e2da103672bed50b784cc686c41c7cd2ad4e7e6f59e7805653"
+  }
+]

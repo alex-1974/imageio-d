@@ -1,5 +1,25 @@
 # 0.1.2 TIFF maintenance candidate qualification
 
+## Final source receipt
+
+Final corrected production source is `caccd095f1d395b4495030fddddda609fbbde2d1`.
+All six controlled compilers pass eleven actual unit modules, ordinary release,
+the 48-file GDAL control and the expanded 99-case native regression. The
+`final-six-compilers.log` retains that full rerun. Broader fifteen-stage gates
+and serial DDox were repeated at `795cb2e` (separately named logs); subsequent
+source changes only distinguish SampleFormat presence from its invalid type.
+Final-head hosted workflows requalify the complete candidate again.
+
+The independent four-endpoint follow-up at ae7ff79 confirms the original
+Predictor 2/signed findings are fixed, including truly compact Deflate and
+strip/tile controls; it finds a remaining invalid-type-zero sentinel error.
+The final source counts occurrences separately. Its independent targeted
+confirmation replays the original four malformed fixtures plus an absent-tag
+positive control on DMD floor/LDC upper endpoints, all passing. That last
+confirmation is fifteen requests per endpoint, not a fictional four-compiler
+or whole-matrix reviewer rerun. Source-inspected duplicate rejection and the
+expanded author matrix remain separate evidence.
+
 ## Independent review corrections
 
 The focused independent review of 526cdf8 found two release-relevant native

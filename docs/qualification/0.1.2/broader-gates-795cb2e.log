@@ -1,0 +1,617 @@
+=== package DMD/LDC ===
+             Generating test runner configuration 'imageio-d-test-library' for 'library' (library).
+    Starting Performing "unittest" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [imageio-d-test-library]
+     Linking imageio-d-test-library
+     Running imageio-d-test-library 
+11 modules passed unittests
+             Generating test runner configuration 'imageio-d-test-library' for 'library' (library).
+    Starting Performing "unittest" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [imageio-d-test-library]
+     Linking imageio-d-test-library
+     Running imageio-d-test-library 
+11 modules passed unittests
+imageio-d checks passed
+=== clean package archive consumer ===
+    Starting Performing "debug" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-d-clean-consumer ~master: building configuration [application]
+     Linking imageio-d-clean-consumer
+     Running ../../../../../../../../tmp/tmp.PBoORjpmvY/consumer/imageio-d-clean-consumer 
+    Starting Performing "debug" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-d-clean-consumer ~master: building configuration [application]
+     Linking imageio-d-clean-consumer
+     Running ../../../../../../../../tmp/tmp.PBoORjpmvY/consumer/imageio-d-clean-consumer 
+clean package archive consumer passed
+=== review scope ===
+review scope is free of compiler products and experiment build directories
+=== GeoTIFF inspection ===
+technical inspection: 17x13 UInt16 tiled=16x16 predictor=2 GeoKeys=32
+technical inspection: 17x13 UInt16 tiled=16x16 predictor=2 GeoKeys=32
+GeoTIFF technical inspection probe passed under DMD/LDC
+=== GeoTIFF range decode ===
+BigTIFF strip/tile range consumer passed under DMD/LDC
+range-backed Deflate decode gate passed
+=== GeoTIFF overview planning ===
+overview-aware window planning passed under DMD/LDC
+=== COG orchestration ===
+local ranges: requests=2 encoded=40 decoded=84 amplification=2.10 file=946
+local ranges: requests=2 encoded=40 decoded=84 amplification=2.10 file=946
+local range source probe passed under DMD/LDC
+    Starting Performing "debug" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building imageio-compression-consumer ~master: building configuration [window]
+     Linking imageio-compression-consumer
+     Running experiments/compression_consumer/.build/imageio-compression-consumer /home/alexander/.cache/imageio-0.1.2/final-stage/workspace/libs/imageio-d/experiments/geotiff_metadata/.build/geotiff-metadata.tif /home/alexander/.cache/imageio-0.1.2/final-stage/workspace/libs/imageio-d/experiments/geotiff_metadata/.build/geotiff-metadata.raw.bin 2
+window decode: 7x6 at 3,2 path=nativeBlocks blocks=1 compressed=65 bytes=84
+    Starting Performing "debug" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building imageio-compression-consumer ~master: building configuration [window]
+     Linking imageio-compression-consumer
+     Running experiments/compression_consumer/.build/imageio-compression-consumer /home/alexander/.cache/imageio-0.1.2/final-stage/workspace/libs/imageio-d/experiments/geotiff_metadata/.build/geotiff-metadata.tif /home/alexander/.cache/imageio-0.1.2/final-stage/workspace/libs/imageio-d/experiments/geotiff_metadata/.build/geotiff-metadata.raw.bin 2
+window decode: 7x6 at 3,2 path=nativeBlocks blocks=1 compressed=65 bytes=84
+    Starting Performing "debug" build using dmd for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+    Building imageio-compression-consumer ~master: building configuration [window]
+     Linking imageio-compression-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+     Running experiments/compression_consumer/.build/imageio-compression-consumer /home/alexander/.cache/imageio-0.1.2/final-stage/workspace/libs/imageio-d/experiments/geotiff_metadata/.build/geotiff-metadata.tif
+window decode: 7x6 at 3,2 path=nativeBlocks blocks=1 compressed=65 bytes=84
+    Starting Performing "debug" build using ldc2 for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+    Building imageio-compression-consumer ~master: building configuration [window]
+     Linking imageio-compression-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+     Running experiments/compression_consumer/.build/imageio-compression-consumer /home/alexander/.cache/imageio-0.1.2/final-stage/workspace/libs/imageio-d/experiments/geotiff_metadata/.build/geotiff-metadata.tif
+window decode: 7x6 at 3,2 path=nativeBlocks blocks=1 compressed=65 bytes=84
+tiled UInt16 Deflate/ Predictor-2 decode passed under DMD/LDC
+GDAL overview oracle: [[9, 7], [5, 4]]
+bf1539f2b224bd2793ec938877238c0a249cf0a9b7e2995e84aed6fbf24b599f  /home/alexander/.cache/imageio-0.1.2/final-stage/workspace/libs/imageio-d/experiments/geotiff_metadata/.build/geotiff-metadata-overviews.tif
+5f29b58d0254528daa135d70deb31a27fa4ae2f73c975493a7cf29df5276eba6  /home/alexander/.cache/imageio-0.1.2/final-stage/workspace/libs/imageio-d/experiments/geotiff_metadata/.build/geotiff-metadata-overviews.gdal.json
+overview selection/oracle probe passed under DMD/LDC
+COG: [10980, 10980] UInt16 [1024, 1024] [300000.0, 10.0, 0.0, 3400020.0, 0.0, -10.0]
+window=100,200,32,24 bytes= 1536
+source-json-sha256= 52b7cdef4624f353d753fdd79a2a3842bd612e5490f8adfda6506ff43b6417c8
+window-sha256= a9866e5e012830b211fc42cc3aba80930e67285bfceb576d063ba2ac3b66c77b
+negative: truncated fixture rejected
+range_source=bounded-local
+window=7x6@3,2
+overviews=2x,4x
+negative=truncated-rejected
+COG range gate orchestration passed
+=== JPEG gate ===
+{
+  "fixtures": {
+    "baseline-gray": {
+      "bytes": 558,
+      "decoder_max_difference": 0,
+      "decoder_mean_difference": 0.0,
+      "magick_raw_sha256": "5543df406aaeb20d67a0f375da803766ab61d5fc582ce537a138c353091e82b3",
+      "mode": "L",
+      "pillow_raw_sha256": "5543df406aaeb20d67a0f375da803766ab61d5fc582ce537a138c353091e82b3",
+      "progressive": false,
+      "sha256": "03eeb597cc44d50ace81df31d8499b0e48ef11c6a7971b1ec22b3ec758e1f430"
+    },
+    "baseline-rgb": {
+      "bytes": 1044,
+      "decoder_max_difference": 0,
+      "decoder_mean_difference": 0.0,
+      "magick_raw_sha256": "ca71bfadfbbff606676a4e17a6fb4c8c89a2eea39292fa791205a38c07c7cb46",
+      "mode": "RGB",
+      "pillow_raw_sha256": "ca71bfadfbbff606676a4e17a6fb4c8c89a2eea39292fa791205a38c07c7cb46",
+      "progressive": false,
+      "sha256": "7411e0dd987a3ff4ed654527b331df1d524e650a360b963734b7d6ca4c90140a"
+    },
+    "baseline-rgb-420": {
+      "bytes": 871,
+      "decoder_max_difference": 0,
+      "decoder_mean_difference": 0.0,
+      "magick_raw_sha256": "97bc3c659490d62eed45ae9a05ec5c0326b5e142c3c403d8d2f4a8ee9b5d3f6b",
+      "mode": "RGB",
+      "pillow_raw_sha256": "97bc3c659490d62eed45ae9a05ec5c0326b5e142c3c403d8d2f4a8ee9b5d3f6b",
+      "progressive": false,
+      "sha256": "75d382a5b75753669b9937d659134a50594380b87c9faccd6e42714ddefd711d"
+    },
+    "baseline-rgb-422": {
+      "bytes": 938,
+      "decoder_max_difference": 0,
+      "decoder_mean_difference": 0.0,
+      "magick_raw_sha256": "cdc456daed4ed91fcc108068ac86f6fb233323307e309438cbab46eae240d32f",
+      "mode": "RGB",
+      "pillow_raw_sha256": "cdc456daed4ed91fcc108068ac86f6fb233323307e309438cbab46eae240d32f",
+      "progressive": false,
+      "sha256": "e2f0b17ae9b78da4f83ad4fd22d7036131252e19e3aefc11f9ed2d6ac4a29e22"
+    },
+    "cmyk": {
+      "bytes": 861,
+      "decoder_max_difference": 0,
+      "decoder_mean_difference": 0.0,
+      "magick_raw_sha256": "995d65602c70197b00aa0efc84aa7f9bf06f61b7293b6b9654937ed0671cea44",
+      "mode": "CMYK",
+      "pillow_raw_sha256": "995d65602c70197b00aa0efc84aa7f9bf06f61b7293b6b9654937ed0671cea44",
+      "progressive": false,
+      "sha256": "ca82b21cac247e17dcb0525bedc3c0f282318a8e7764eb7736f9ac860eb5495a"
+    },
+    "metadata-rgb": {
+      "bytes": 1686,
+      "decoder_max_difference": 0,
+      "decoder_mean_difference": 0.0,
+      "magick_raw_sha256": "ca71bfadfbbff606676a4e17a6fb4c8c89a2eea39292fa791205a38c07c7cb46",
+      "mode": "RGB",
+      "pillow_raw_sha256": "ca71bfadfbbff606676a4e17a6fb4c8c89a2eea39292fa791205a38c07c7cb46",
+      "progressive": false,
+      "sha256": "783ce7fce7ba81de4133ea059cea0fe0726ee1d90cef528298fde8cca2fd5a19"
+    },
+    "progressive-rgb": {
+      "bytes": 939,
+      "decoder_max_difference": 0,
+      "decoder_mean_difference": 0.0,
+      "magick_raw_sha256": "ca71bfadfbbff606676a4e17a6fb4c8c89a2eea39292fa791205a38c07c7cb46",
+      "mode": "RGB",
+      "pillow_raw_sha256": "ca71bfadfbbff606676a4e17a6fb4c8c89a2eea39292fa791205a38c07c7cb46",
+      "progressive": true,
+      "sha256": "199004a164e27364cbf907eb30aa7e7e1200499112427198b1880720cc732fab"
+    }
+  },
+  "generator": "Pillow",
+  "height": 11,
+  "negative": {
+    "truncated_sha256": "fb464228eea18ece6b656114164addcb227059c87e1ec0fe00e743b1ed6d7a22"
+  },
+  "pillow_version": "12.3.0",
+  "width": 19
+}
+/tmp/tmp.u3sH7Vfoix/baseline-gray.jpg max_error=1 mean_error=0.00956938
+/tmp/tmp.u3sH7Vfoix/baseline-rgb.jpg max_error=2 mean_error=0.0542265
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-422.jpg max_error=2 mean_error=0.221691
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-420.jpg max_error=2 mean_error=0.0813397
+/tmp/tmp.u3sH7Vfoix/metadata-rgb.jpg max_error=2 mean_error=0.0542265
+mutation/truncation cases=2088
+/tmp/tmp.u3sH7Vfoix/baseline-gray-dmd-q1.jpg encoded_bytes=470
+/tmp/tmp.u3sH7Vfoix/baseline-gray-dmd-q30.jpg encoded_bytes=593
+/tmp/tmp.u3sH7Vfoix/baseline-gray-dmd-q75.jpg encoded_bytes=707
+/tmp/tmp.u3sH7Vfoix/baseline-gray-dmd-q95.jpg encoded_bytes=851
+/tmp/tmp.u3sH7Vfoix/baseline-gray-dmd-q100.jpg encoded_bytes=929
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-dmd-q1.jpg encoded_bytes=561
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-dmd-q30.jpg encoded_bytes=719
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-dmd-q75.jpg encoded_bytes=936
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-dmd-q95.jpg encoded_bytes=1364
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-dmd-q100.jpg encoded_bytes=1698
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-dmd-422.jpg encoded_bytes=1241
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-dmd-420.jpg encoded_bytes=1063
+/tmp/tmp.u3sH7Vfoix/baseline-gray-dmd-rst1.jpg encoded_bytes=867
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-dmd-rst1.jpg encoded_bytes=1381
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-422-dmd-rst1.jpg encoded_bytes=1254
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-420-dmd-rst1.jpg encoded_bytes=1070
+linux pipe header bytes=623 source bytes=1044 pauses=4 pending=16
+linux pipe header bytes=70573 source bytes=71436 pauses=140 pending=4
+metadata inspect EXIF=32 ICC=588 segments=1
+metadata inspect EXIF=32 ICC=70000 segments=2
+metadata inspect EXIF=0 ICC=0 segments=0
+baseline-gray dmd quality 1 bytes 470 max_error 162 mean_error 36.51196172248804 p95_error 95 psnr_db 14.413418784660237
+baseline-gray dmd quality 30 bytes 593 max_error 89 mean_error 13.727272727272727 p95_error 55 psnr_db 21.532278230052256
+baseline-gray dmd quality 75 bytes 707 max_error 39 mean_error 6.392344497607655 p95_error 19 psnr_db 28.7824376808306
+baseline-gray dmd quality 95 bytes 851 max_error 5 mean_error 0.784688995215311 p95_error 3 psnr_db 46.41864953144692
+baseline-gray dmd quality 100 bytes 929 max_error 1 mean_error 0.07177033492822966 p95_error 1 psnr_db 59.57135387923283
+baseline-rgb dmd quality 1 bytes 561 max_error 255 mean_error 40.45773524720893 p95_error 117 psnr_db 13.174853496258727
+baseline-rgb dmd quality 30 bytes 719 max_error 190 mean_error 18.379585326953748 p95_error 72 psnr_db 18.110845670166775
+baseline-rgb dmd quality 75 bytes 936 max_error 95 mean_error 10.57097288676236 p95_error 35 psnr_db 23.649092676628594
+baseline-rgb dmd quality 95 bytes 1364 max_error 14 mean_error 1.3492822966507176 p95_error 5 psnr_db 41.20670610034928
+baseline-rgb dmd quality 100 bytes 1698 max_error 3 mean_error 0.18660287081339713 p95_error 1 psnr_db 53.9286395748472
+baseline-rgb dmd 422 bytes 1241 max_error 109 mean_error 13.250398724082935
+baseline-rgb dmd 420 bytes 1063 max_error 142 mean_error 20.545454545454547
+baseline-gray dmd restart_interval 1 bytes 867
+baseline-rgb dmd restart_interval 1 bytes 1381
+baseline-rgb-422 dmd restart_interval 1 bytes 1254
+baseline-rgb-420 dmd restart_interval 1 bytes 1070
+metadata dmd EXIF/ICC copied or explicitly discarded
+metadata dmd multi-segment ICC profile reassembled
+/tmp/tmp.u3sH7Vfoix/baseline-gray.jpg max_error=1 mean_error=0.00956938
+/tmp/tmp.u3sH7Vfoix/baseline-rgb.jpg max_error=2 mean_error=0.0542265
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-422.jpg max_error=2 mean_error=0.221691
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-420.jpg max_error=2 mean_error=0.0813397
+/tmp/tmp.u3sH7Vfoix/metadata-rgb.jpg max_error=2 mean_error=0.0542265
+mutation/truncation cases=2088
+/tmp/tmp.u3sH7Vfoix/baseline-gray-ldc2-q1.jpg encoded_bytes=470
+/tmp/tmp.u3sH7Vfoix/baseline-gray-ldc2-q30.jpg encoded_bytes=593
+/tmp/tmp.u3sH7Vfoix/baseline-gray-ldc2-q75.jpg encoded_bytes=707
+/tmp/tmp.u3sH7Vfoix/baseline-gray-ldc2-q95.jpg encoded_bytes=851
+/tmp/tmp.u3sH7Vfoix/baseline-gray-ldc2-q100.jpg encoded_bytes=929
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-ldc2-q1.jpg encoded_bytes=561
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-ldc2-q30.jpg encoded_bytes=719
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-ldc2-q75.jpg encoded_bytes=936
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-ldc2-q95.jpg encoded_bytes=1364
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-ldc2-q100.jpg encoded_bytes=1698
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-ldc2-422.jpg encoded_bytes=1241
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-ldc2-420.jpg encoded_bytes=1063
+/tmp/tmp.u3sH7Vfoix/baseline-gray-ldc2-rst1.jpg encoded_bytes=867
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-ldc2-rst1.jpg encoded_bytes=1381
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-422-ldc2-rst1.jpg encoded_bytes=1254
+/tmp/tmp.u3sH7Vfoix/baseline-rgb-420-ldc2-rst1.jpg encoded_bytes=1070
+linux pipe header bytes=623 source bytes=1044 pauses=4 pending=16
+linux pipe header bytes=70573 source bytes=71436 pauses=140 pending=4
+metadata inspect EXIF=32 ICC=588 segments=1
+metadata inspect EXIF=32 ICC=70000 segments=2
+metadata inspect EXIF=0 ICC=0 segments=0
+baseline-gray ldc2 quality 1 bytes 470 max_error 162 mean_error 36.51196172248804 p95_error 95 psnr_db 14.413418784660237
+baseline-gray ldc2 quality 30 bytes 593 max_error 89 mean_error 13.727272727272727 p95_error 55 psnr_db 21.532278230052256
+baseline-gray ldc2 quality 75 bytes 707 max_error 39 mean_error 6.392344497607655 p95_error 19 psnr_db 28.7824376808306
+baseline-gray ldc2 quality 95 bytes 851 max_error 5 mean_error 0.784688995215311 p95_error 3 psnr_db 46.41864953144692
+baseline-gray ldc2 quality 100 bytes 929 max_error 1 mean_error 0.07177033492822966 p95_error 1 psnr_db 59.57135387923283
+baseline-rgb ldc2 quality 1 bytes 561 max_error 255 mean_error 40.45773524720893 p95_error 117 psnr_db 13.174853496258727
+baseline-rgb ldc2 quality 30 bytes 719 max_error 190 mean_error 18.379585326953748 p95_error 72 psnr_db 18.110845670166775
+baseline-rgb ldc2 quality 75 bytes 936 max_error 95 mean_error 10.57097288676236 p95_error 35 psnr_db 23.649092676628594
+baseline-rgb ldc2 quality 95 bytes 1364 max_error 14 mean_error 1.3492822966507176 p95_error 5 psnr_db 41.20670610034928
+baseline-rgb ldc2 quality 100 bytes 1698 max_error 3 mean_error 0.18660287081339713 p95_error 1 psnr_db 53.9286395748472
+baseline-rgb ldc2 422 bytes 1241 max_error 109 mean_error 13.250398724082935
+baseline-rgb ldc2 420 bytes 1063 max_error 142 mean_error 20.545454545454547
+baseline-gray ldc2 restart_interval 1 bytes 867
+baseline-rgb ldc2 restart_interval 1 bytes 1381
+baseline-rgb-422 ldc2 restart_interval 1 bytes 1254
+baseline-rgb-420 ldc2 restart_interval 1 bytes 1070
+metadata ldc2 EXIF/ICC copied or explicitly discarded
+metadata ldc2 multi-segment ICC profile reassembled
+native planes / bounded I/O probes: pass
+=== PNG read/write gate ===
+fatal: not a git repository (or any of the parent directories): .git
+compression-d commit: 
+Pillow 12.3.0
+Version: ImageMagick 7.1.2-31 Q16 x86_64 20260903 https://imagemagick.org
+gray8 png 30e9a87571eaefe229d011d977c19a066e1ef29d1e703cd7366f84b401d935f1 raw 8682b3f0a48f993bc60b98a78aecf154e14ce17fe5e9cca33febd3a3a461f249
+graya8 png 52372d6a0da586c8c717c0bd09180ba9bd6ac7d9d98b1fcc819d8a5d96bb16dc raw 3ae103211cef0c36e46d34ca6a006c08e2083a89d307fc52cb17b37edef5bd21
+rgb8 png 7fe37bbab9f0fa7d5dcf88e6c6a006bc2eff7c6bbe4a8bd57d3753ecb29a4f1b raw 54c62eb37dbdbb914ea1504f9d1b2a257e4458bd3f871926eb245ffde218da67
+rgba8 png 05573d312b45fcf605f00d1fd91cc9724ff9952dd7880958a05c58df65a5feec raw 778c9f54451255e7cc8edb292f3ba74bb4ad4a0caa3a3873f501090c993e3619
+rgb8-128 png eebbe756e146b359860a003d79e8cc49c82584c905beb6c8e16ba0efa5eed6e4 raw d60bdb8f80b1109cd9ef88748e5192c40d40e2a0b20a321c7a030ec538ef6031
+rgb8-noise png c25c9c947ae9724618840ac741f442da0970538bc432152b4f3793b94160a2bd raw 157e23815b8783416a2840f22211d42cb0e2cea240d666d26c88e8bea6e06d22
+gray8-tiny png d44c0303173ecdb8ba72a7ab688f020583b31865537e2f9ab57e56aeec687807 raw a8100ae6aa1940d0b663bb31cd466142ebbdbd5187131b92d93818987832eb89
+rgb8-trns png ba7716fed0a4848be008eac9628fa7b259f816b4261df137fd1b8fd6b671d0a9 raw 54c62eb37dbdbb914ea1504f9d1b2a257e4458bd3f871926eb245ffde218da67
+gray16 png 19c188d2ba7df4962adff7dd7a78837a872de154c87eb3ecd971d21b266f34ad raw 8163a8f6d53406d2f0d37fb1737e6fa4098f18a0acc0ac7f22ace5282b5bbc1f
+graya16 png d372403a4a3282ff5d5b00d9913f59d1eff751747766c6767cef24049d7074e7 raw 80c5284347cee201983fd39047a36e5e9296bcf79969c0bfbcf78208563811a9
+rgb16 png d46cf0cc277b10e520a6de3dc6911fdce4f65f47f68078add69617821534a0ee raw 23272f2a7068d3efbb968372459ebc4e26b2663b7c2f3743620dba31d9373402
+rgba16 png 3318e7dfb50c5692475c96099b4831bb1533f6b037b3c42294903a751e9349c8 raw e7892ae890ade31e7f50d28ea5714a931d01f8f63b3cde5b0cb77b1b7c385d1b
+filter0 png fe0316f61512402e4253626ec855e422dc2b8ce5a68e33cb2b71ee72367e65e6 raw 8bb1ab336d73d5f0e1acd99e10d8c36f0824c062df9043cda75e41acc2bf933f
+filter1 png 49385058bea4e86eaf6d13bc246afaeea323d33a48dcb0c5f5c772528f877436 raw 8bb1ab336d73d5f0e1acd99e10d8c36f0824c062df9043cda75e41acc2bf933f
+filter2 png 5a1b13867a8e47d1cb825dc7300a85d0fc77955d815df1e64829c54f2cdde0c7 raw 8bb1ab336d73d5f0e1acd99e10d8c36f0824c062df9043cda75e41acc2bf933f
+filter3 png 6aca8b8ce14153aacc4d22787b43f7c43fefcfff9cd705dc5b531eaa5ede07a5 raw 8bb1ab336d73d5f0e1acd99e10d8c36f0824c062df9043cda75e41acc2bf933f
+filter4 png 4ec152d41f8ebd2d2ca1e78efd1594239f2bcd8bce18f70b43669f172d93ce96 raw 8bb1ab336d73d5f0e1acd99e10d8c36f0824c062df9043cda75e41acc2bf933f
+gray1 png be77ceb786b0e9ef6088637b6fa9ac168291bfe1e734166e88fbbd4ff5486dcd native efaebddf427f7c7c55d7c8a13bef330aea767b8c9db9dd70c46da4f450acb295
+gray2 png 249cda815e49b6bb8b5e28da7b39a7c700afa115b159f80cd77786759ef5fde3 native bb12aedcc9b4785ede57370e6d27ab1d767a0d48ea44addbac93f1b1eae09fd9
+gray4 png 6c1b3cbc2e55fedcb413e9b7b4a1ea4e8d6e77484a92a4c96139651f3ee132f6 native 80a010bdd9d86b91f0d8fce0848b8a7adb8ab4ae1add6c397a329203a65a1d4b
+indexed1 png a0caeb5b213e040af66f258a92d17c71e33caa5118f145b3f58f82de1276ae37 native efaebddf427f7c7c55d7c8a13bef330aea767b8c9db9dd70c46da4f450acb295
+indexed2 png 17d3940a6caa7e01c471ee372bf5a5697ec0833aa58b746122715bca9a4beac6 native bb12aedcc9b4785ede57370e6d27ab1d767a0d48ea44addbac93f1b1eae09fd9
+indexed4 png 72bef059591750bb1086642a71c5662b44f4216e9cbcf42e35b9e37d3b8f3ec5 native 80a010bdd9d86b91f0d8fce0848b8a7adb8ab4ae1add6c397a329203a65a1d4b
+indexed8 png 81c16166398ec4a44cfcb282a33aada5867b756ad7d5dc1e3020911cc263510a native 0155c53bc23331b4881240c7e03b205821637f072b6ac3ed6b129b1af6d4b1b4
+independent PNG input/output oracle passed: dmd
+independent PNG input/output oracle passed: ldc2
+Pure-D PNG research read/write oracle passed under DMD/LDC
+=== raster handoff ===
+    Starting Performing "debug" build using dmd for x86_64.
+  Up-to-date mir-core 1.7.4: target for configuration [library] is up to date.
+  Up-to-date mir-algorithm 3.22.4: target for configuration [default] is up to date.
+    Building raster-d 0.5.5: building configuration [library]
+    Building imageio-raster-handoff-probe ~master: building configuration [application]
+     Linking imageio-raster-handoff-probe
+    Finished To force a rebuild of up-to-date targets, run again with --force
+     Running experiments/raster_handoff/imageio-raster-handoff-probe 
+raster handoff: owned bytes=84 region=7x6 lifetime=lease-bound
+    Starting Performing "debug" build using ldc2 for x86_64.
+  Up-to-date mir-core 1.7.4: target for configuration [library] is up to date.
+  Up-to-date mir-algorithm 3.22.4: target for configuration [default] is up to date.
+    Building raster-d 0.5.5: building configuration [library]
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129,12): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32,6):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129,12): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32,6):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(144,16): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    static if (LLVM_version >= 1300)
+               ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32,6):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+    Building imageio-raster-handoff-probe ~master: building configuration [application]
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129,12): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32,6):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(129,12): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    import ldc.intrinsics: LLVM_version;
+           ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32,6):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+/home/alexander/.dub/packages/mir-core/1.7.4/mir-core/source/mir/math/common.d(144,16): Deprecation: variable `ldc.intrinsics.LLVM_version` is deprecated - please use LLVM_major
+    static if (LLVM_version >= 1300)
+               ^
+/home/alexander/dlang/ldc-1.43.0/bin/../import/ldc/intrinsics.di(32,6):        `LLVM_version` is declared here
+enum LLVM_version = LLVM_major * 100 + 1;
+     ^
+     Linking imageio-raster-handoff-probe
+    Finished To force a rebuild of up-to-date targets, run again with --force
+     Running experiments/raster_handoff/imageio-raster-handoff-probe 
+raster handoff: owned bytes=84 region=7x6 lifetime=lease-bound
+=== public TIFF consumer ===
+    Starting Performing "debug" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-metadata.tif
+public info: 17x13 compression=8 tile=16x16 count=2 offsetType=4 countType=3 predictor=2
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-metadata-overviews.tif
+public info: 17x13 compression=1 tile=0x0 count=0 offsetType=0 countType=0 predictor=0
+levels=3 best=9x7
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-packbits.tif
+public info: 17x13 compression=32773 tile=16x16 count=2 offsetType=4 countType=4 predictor=0
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-lzw.tif
+public info: 17x13 compression=5 tile=16x16 count=2 offsetType=4 countType=3 predictor=2
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-bigtiff.tif
+public info: 17x13 compression=8 tile=16x16 count=2 offsetType=16 countType=3 predictor=2
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-jpeg.tif
+public info: 17x13 compression=7 tile=16x16 count=2 offsetType=4 countType=3 predictor=0
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=42
+    Starting Performing "debug" build using dmd for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-metadata.truncated-public.tif
+public inspection failed: truncated
+Error Program exited with code 1
+    Starting Performing "debug" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-metadata.tif
+public info: 17x13 compression=8 tile=16x16 count=2 offsetType=4 countType=3 predictor=2
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-metadata-overviews.tif
+public info: 17x13 compression=1 tile=0x0 count=0 offsetType=0 countType=0 predictor=0
+levels=3 best=9x7
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-packbits.tif
+public info: 17x13 compression=32773 tile=16x16 count=2 offsetType=4 countType=4 predictor=0
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-lzw.tif
+public info: 17x13 compression=5 tile=16x16 count=2 offsetType=4 countType=3 predictor=2
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-bigtiff.tif
+public info: 17x13 compression=8 tile=16x16 count=2 offsetType=16 countType=3 predictor=2
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=84
+    Starting Performing "debug" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-jpeg.tif
+public info: 17x13 compression=7 tile=16x16 count=2 offsetType=4 countType=3 predictor=0
+levels=1 best=17x13
+public decoder: 7x6 components=1 bytes=42
+    Starting Performing "debug" build using ldc2 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-consumer
+     Running imageio-public-tiff-consumer ../geotiff_metadata/.build/geotiff-metadata.truncated-public.tif
+public inspection failed: truncated
+Error Program exited with code 1
+public TIFF consumer passed under DMD/LDC
+=== public TIFF write consumer ===
+    Starting Performing "release-nobounds" build using dmd for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+  Up-to-date containers-d 0.3.1: target for configuration [library] is up to date.
+  Up-to-date error-d 0.4.2: target for configuration [library] is up to date.
+    Building transport-d 0.2.1: building configuration [library]
+Deprecation: `-noboundscheck` is deprecated. Use `-boundscheck=off` instead
+    Building imageio-d 0.1.2: building configuration [library]
+Deprecation: `-noboundscheck` is deprecated. Use `-boundscheck=off` instead
+    Building imageio-public-tiff-write-consumer ~master: building configuration [application]
+Deprecation: `-noboundscheck` is deprecated. Use `-boundscheck=off` instead
+     Linking imageio-public-tiff-write-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+    Starting Performing "release-nobounds" build using ldc2 for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+  Up-to-date containers-d 0.3.1: target for configuration [library] is up to date.
+  Up-to-date error-d 0.4.2: target for configuration [library] is up to date.
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.2: building configuration [library]
+    Building imageio-public-tiff-write-consumer ~master: building configuration [application]
+     Linking imageio-public-tiff-write-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+public TIFF write consumer passed under DMD/LDC
+=== public JPEG consumer ===
+    Starting Performing "release-nobounds" build using dmd for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+  Up-to-date containers-d 0.3.1: target for configuration [library] is up to date.
+  Up-to-date error-d 0.4.2: target for configuration [library] is up to date.
+  Up-to-date transport-d 0.2.1: target for configuration [library] is up to date.
+  Up-to-date imageio-d 0.1.2: target for configuration [library] is up to date.
+    Building imageio-public-jpeg-consumer ~master: building configuration [application]
+Deprecation: `-noboundscheck` is deprecated. Use `-boundscheck=off` instead
+     Linking imageio-public-jpeg-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+    Starting Performing "release-nobounds" build using ldc2 for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+  Up-to-date containers-d 0.3.1: target for configuration [library] is up to date.
+  Up-to-date error-d 0.4.2: target for configuration [library] is up to date.
+  Up-to-date transport-d 0.2.1: target for configuration [library] is up to date.
+  Up-to-date imageio-d 0.1.2: target for configuration [library] is up to date.
+    Building imageio-public-jpeg-consumer ~master: building configuration [application]
+     Linking imageio-public-jpeg-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+public JPEG consumer passed under DMD/LDC
+=== public PNG consumer ===
+    Starting Performing "release-nobounds" build using dmd for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+  Up-to-date containers-d 0.3.1: target for configuration [library] is up to date.
+  Up-to-date error-d 0.4.2: target for configuration [library] is up to date.
+  Up-to-date transport-d 0.2.1: target for configuration [library] is up to date.
+  Up-to-date imageio-d 0.1.2: target for configuration [library] is up to date.
+    Building imageio-public-png-consumer ~master: building configuration [application]
+Deprecation: `-noboundscheck` is deprecated. Use `-boundscheck=off` instead
+     Linking imageio-public-png-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+    Starting Performing "release-nobounds" build using ldc2 for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+  Up-to-date containers-d 0.3.1: target for configuration [library] is up to date.
+  Up-to-date error-d 0.4.2: target for configuration [library] is up to date.
+  Up-to-date transport-d 0.2.1: target for configuration [library] is up to date.
+  Up-to-date imageio-d 0.1.2: target for configuration [library] is up to date.
+    Building imageio-public-png-consumer ~master: building configuration [application]
+     Linking imageio-public-png-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+public PNG consumer passed under DMD/LDC
+=== public read-process-write consumer ===
+    Starting Performing "release-nobounds" build using dmd for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+  Up-to-date containers-d 0.3.1: target for configuration [library] is up to date.
+  Up-to-date error-d 0.4.2: target for configuration [library] is up to date.
+  Up-to-date transport-d 0.2.1: target for configuration [library] is up to date.
+  Up-to-date imageio-d 0.1.2: target for configuration [library] is up to date.
+    Building imageio-public-roundtrip-consumer ~master: building configuration [application]
+Deprecation: `-noboundscheck` is deprecated. Use `-boundscheck=off` instead
+     Linking imageio-public-roundtrip-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+     Running experiments/public_roundtrip_consumer/imageio-public-roundtrip-consumer /tmp/tmp.h1FKCg2e8l/input.tif /tmp/tmp.h1FKCg2e8l/output-dmd.png
+<stdin>:6: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    Starting Performing "release-nobounds" build using ldc2 for x86_64.
+  Up-to-date compression-d 0.3.0: target for configuration [library] is up to date.
+  Up-to-date containers-d 0.3.1: target for configuration [library] is up to date.
+  Up-to-date error-d 0.4.2: target for configuration [library] is up to date.
+  Up-to-date transport-d 0.2.1: target for configuration [library] is up to date.
+  Up-to-date imageio-d 0.1.2: target for configuration [library] is up to date.
+    Building imageio-public-roundtrip-consumer ~master: building configuration [application]
+     Linking imageio-public-roundtrip-consumer
+    Finished To force a rebuild of up-to-date targets, run again with --force
+     Running experiments/public_roundtrip_consumer/imageio-public-roundtrip-consumer /tmp/tmp.h1FKCg2e8l/input.tif /tmp/tmp.h1FKCg2e8l/output-ldc2.png
+<stdin>:6: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+public TIFF-to-PNG roundtrip consumer passed under DMD/LDC
+all local research gates passed

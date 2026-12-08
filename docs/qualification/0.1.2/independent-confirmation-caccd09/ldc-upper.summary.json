@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "name": "classic-be-u16-c3-multistrip",
+      "passed": true,
+      "windows": 3,
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-type",
+      "passed": true,
+      "windows": 3,
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-type-and-count",
+      "passed": true,
+      "windows": 3,
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-type-big-be",
+      "passed": true,
+      "windows": 3,
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-type-and-count-big-be",
+      "passed": true,
+      "windows": 3,
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    }
+  ],
+  "positive_roi_scalars": 33
+}

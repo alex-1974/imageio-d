@@ -1,0 +1,9 @@
+{
+  "frozen_source_matches_git_object": true,
+  "consumer_and_fixtures_unchanged": true,
+  "absent_sampleformat_control_verified_from_ifd": true,
+  "all_requested_checks_passed": true,
+  "reviewed_sha": "caccd095f1d395b4495030fddddda609fbbde2d1",
+  "live_head_at_completion": "caccd095f1d395b4495030fddddda609fbbde2d1",
+  "status_after": "?? experiments/multichannel_tiff_regression/dub.selections.json\n?? experiments/multichannel_tiff_regression/multichannel-tiff-regression\n?? experiments/native_tiff_regression/dub.selections.json\n?? experiments/native_tiff_regression/native-tiff-regression\n"
+}
