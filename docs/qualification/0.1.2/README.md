@@ -1,5 +1,33 @@
 # 0.1.2 TIFF maintenance candidate qualification
 
+## Independent review corrections
+
+The focused independent review of 526cdf8 found two release-relevant native
+sample defects: UInt16 Predictor 2 added individual bytes without carry, and
+SampleFormat was ignored so signed values could be mislabeled unsigned.
+Those primitives predated the candidate, but the component-depth fix exposed
+additional affected inputs. The candidate now adds whole component words in
+file byte order and rejects explicit non-unsigned/mixed/malformed formats
+before planning or returning unsigned pixels. A related compressed-strip
+guard now compares encoded and decoded sizes only for uncompressed data.
+
+The new public `experiments/native_tiff_regression` reuses the independent
+fixture generator and consumer, with additional independently GDAL-checked
+strip/tile/byte-order/word-carry/compression cases and signed/float/undefined/
+mixed rejection controls. It checks 91 cases, 74 positive native controls
+(6729 GDAL scalars), and 8356 exact whole/ROI scalar comparisons per compiler.
+The generator includes asymmetric bytes, unlike the earlier scaled-u8 RGB
+control; it also exercises genuinely smaller compressed strips. The final
+six-version and broader gate reruns are recorded separately from the earlier
+receipts below; earlier source hashes are not passed off as the changed code.
+
+Original reports, snapshots, sources and final independent correction receipt
+remain under the `independent-review/` evidence directory. Raw `.log` files
+are explicitly tracked despite the repository's build-log ignore pattern;
+the checksums alone are not substituted for the actual receipts.
+
+## Earlier candidate receipts
+
 This candidate corrects the already released uniform-component TIFF read
 contract. It does not add a format, assign RGB/spectral/CRS semantics, publish
 a version, or establish a deployed Dunia viewport integration.

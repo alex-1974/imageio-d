@@ -1,0 +1,5 @@
+{
+  "stock_rgb16_all_samples_byte_symmetric": true,
+  "independent_be_native_has_asymmetric_bytes": true,
+  "note": "Stock GDAL RGB16 values x257 cannot distinguish swapped sample-byte order; raw-byte unit fixture does distinguish it."
+}

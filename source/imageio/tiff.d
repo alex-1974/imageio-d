@@ -73,6 +73,8 @@ struct TiffImageInfo
     uint samplesPerPixel = 1;
     uint bitsPerSample;
     private TiffTagReference bitsPerSampleValues;
+    private TiffTagReference sampleFormatValues;
+    private bool unsignedSamples = true;
     uint compression = 1;
     uint photometric;
     uint predictor;
@@ -565,6 +567,7 @@ private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
             case 278: info.rowsPerStrip = scalar; break;
             case 284: info.planarConfiguration = scalar; break;
             case 317: info.predictor = scalar; break;
+            case 339: info.sampleFormatValues = reference; break;
             case 322: info.tileWidth = scalar; break;
             case 323: info.tileLength = scalar; break;
             case 273: info.stripOffsets = reference; break;
@@ -593,7 +596,7 @@ private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
         info.header.littleEndian);
     if (info.width == 0 || info.height == 0 || info.samplesPerPixel == 0)
         return TiffInspectionResult(TiffInspectionError.invalidMagic);
-    if (!populateComponentBits(source, info))
+    if (!populateComponentBits(source, info) || !populateUnsignedSamples(source, info))
         return TiffInspectionResult(TiffInspectionError.truncated);
     if (info.bitsPerSample != 0 && info.bitsPerSample != 8
         && info.bitsPerSample != 16 && info.bitsPerSample != 32)
@@ -644,6 +647,7 @@ private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
             case 278: info.rowsPerStrip = cast(uint) scalar; break;
             case 284: info.planarConfiguration = cast(uint) scalar; break;
             case 317: info.predictor = cast(uint) scalar; break;
+            case 339: info.sampleFormatValues = reference; break;
             case 322: info.tileWidth = cast(uint) scalar; break;
             case 323: info.tileLength = cast(uint) scalar; break;
             case 273: info.stripOffsets = reference; break;
@@ -663,7 +667,7 @@ private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
     info.nextIfdOffset = read64(ifd[nextPosition .. nextPosition + 8], header.littleEndian);
     if (info.width == 0 || info.height == 0 || info.samplesPerPixel == 0)
         return TiffInspectionResult(TiffInspectionError.invalidMagic);
-    if (!populateComponentBits(source, info))
+    if (!populateComponentBits(source, info) || !populateUnsignedSamples(source, info))
         return TiffInspectionResult(TiffInspectionError.truncated);
     if (info.bitsPerSample != 0 && info.bitsPerSample != 8
         && info.bitsPerSample != 16 && info.bitsPerSample != 32)
@@ -768,7 +772,7 @@ private TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
     if ((info.compression != 1 && info.compression != 5
         && info.compression != 6 && info.compression != 7
         && info.compression != 8 && info.compression != 32773)
-        || info.samplesPerPixel == 0
+        || !info.unsignedSamples || info.samplesPerPixel == 0
         || info.samplesPerPixel > 4 || (info.bitsPerSample != 8
             && info.bitsPerSample != 16) || info.planarConfiguration != 1
         || (info.stripOffsets.count == 0 && info.tileOffsets.count == 0)
@@ -830,7 +834,7 @@ private TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
         if (stripRows > info.height - strip * info.rowsPerStrip)
             stripRows = cast(uint)(info.height - strip * info.rowsPerStrip);
         auto stripBytes = cast(size_t) stripRows * bytesPerRow;
-        if (byteCounts[strip] < stripBytes)
+        if (info.compression == 1 && byteCounts[strip] < stripBytes)
             return TiffDecodeResult(TiffDecodeError.truncated);
         auto encodedBytes = info.compression == 1 ? stripBytes
             : cast(size_t) byteCounts[strip];
@@ -846,7 +850,7 @@ private TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
             return TiffDecodeResult(TiffDecodeError.truncated);
         if (info.predictor == 2)
             applyPredictor(payload, cast(size_t) info.width, stripRows,
-                bytesPerPixel);
+                bytesPerPixel, info.bitsPerSample / 8, info.header.littleEndian);
         else if (info.predictor != 0 && info.predictor != 1)
             return TiffDecodeResult(TiffDecodeError.unsupportedLayout);
         auto sourceStart = (sourceRow - strip * info.rowsPerStrip) * bytesPerRow
@@ -978,6 +982,8 @@ private TiffPlanResult planInfo(ByteSource source, TiffImageInfo info,
         || width > info.width - x || height > info.height - y)
         return TiffPlanResult(TiffDecodeError.invalidRegion);
     TiffRegionPlan plan = TiffRegionPlan(info, levelIndex, x, y, width, height);
+    if (!info.unsignedSamples)
+        return TiffPlanResult(TiffDecodeError.unsupportedLayout);
     auto bits = info.bitsPerSample == 0 ? 0 : info.bitsPerSample;
     if (bits != 0 && bits % 8 == 0)
     {
@@ -1134,7 +1140,8 @@ private TiffDecodeResult decodeTiled(ByteSource source, TiffImageInfo info,
                 info.tileWidth, info.tileLength, samplesPerPixel, jpegTables[]))
                 return TiffDecodeResult(TiffDecodeError.truncated);
             if (info.predictor == 2)
-                applyPredictor(tile, info.tileWidth, info.tileLength, bytesPerPixel);
+                applyPredictor(tile, info.tileWidth, info.tileLength, bytesPerPixel,
+                    info.bitsPerSample / 8, info.header.littleEndian);
             else if (info.predictor != 0 && info.predictor != 1)
                 return TiffDecodeResult(TiffDecodeError.unsupportedLayout);
             auto tileLeft = tileX * info.tileWidth;
@@ -1275,6 +1282,29 @@ private bool populateComponentBits(ByteSource source, ref TiffImageInfo info) @s
     return true;
 }
 
+// TIFF defaults absent SampleFormat to unsigned integer. The admitted decoder
+// only represents unsigned components: reject explicit signed/float/undefined,
+// mixed values, malformed types/counts before planning or exposing u8/u16.
+private bool populateUnsignedSamples(ByteSource source, ref TiffImageInfo info) @safe
+{
+    const reference = info.sampleFormatValues;
+    if (reference.type == 0)
+        return true;
+    info.unsignedSamples = false;
+    if (reference.type != 3 || reference.count > 4 ||
+        reference.count != info.samplesPerPixel)
+        return true;
+    const values = readLongValues(source, reference, info.header.littleEndian,
+        info.header.bigTiff);
+    if (values.length != reference.count)
+        return false;
+    foreach (value; values)
+        if (value != 1)
+            return true;
+    info.unsignedSamples = true;
+    return true;
+}
+
 private ulong[] readLongValues(ByteSource source, TiffTagReference reference, bool little,
     bool bigTiff=false)
 @safe
@@ -1336,7 +1366,7 @@ private ubyte[] readTagBytes(ByteSource source, TiffTagReference reference,
 }
 
 private void applyPredictor(scope ubyte[] bytes, size_t width, size_t rows,
-    size_t bytesPerPixel)
+    size_t bytesPerPixel, size_t sampleBytes = 1, bool little = true)
 @safe pure nothrow @nogc
 {
     if (bytesPerPixel == 0 || width == 0)
@@ -1349,8 +1379,19 @@ private void applyPredictor(scope ubyte[] bytes, size_t width, size_t rows,
         {
             auto current = start + pixel * bytesPerPixel;
             auto previous = current - bytesPerPixel;
-            foreach (b; 0 .. bytesPerPixel)
-                bytes[current + b] += bytes[previous + b];
+            if (sampleBytes == 1)
+                foreach (b; 0 .. bytesPerPixel)
+                    bytes[current + b] += bytes[previous + b];
+            else
+                foreach (component; 0 .. bytesPerPixel / 2)
+                {
+                    const c = current + component * 2;
+                    const p = previous + component * 2;
+                    const value = cast(ushort)(read16(bytes[c .. c + 2], little)
+                        + read16(bytes[p .. p + 2], little));
+                    bytes[c] = cast(ubyte)(little ? value : value >> 8);
+                    bytes[c + 1] = cast(ubyte)(little ? value >> 8 : value);
+                }
         }
     }
 }
@@ -1462,11 +1503,21 @@ unittest
     applyPredictor(encoded, 4, 2, 1);
     assert(encoded == [1, 2, 3, 4, 4, 5, 6, 7]);
 
-    // Interleaved two-byte samples are reconstructed byte-wise without
-    // changing the declared sample representation.
+    // Two interleaved UInt8 components each add to their own predecessor.
     ubyte[] interleaved = [1, 0, 1, 0];
     applyPredictor(interleaved, 2, 1, 2);
     assert(interleaved == [1, 0, 2, 0]);
+
+    foreach (little; [true, false])
+    {
+        // Full-word carry, wrap and independent interleaved components.
+        ubyte[] words = little
+            ? [ubyte(255),0, 255,255, 1,0, 2,0]
+            : [ubyte(0),255, 255,255, 0,1, 0,2];
+        applyPredictor(words, 2, 1, 4, 2, little);
+        assert(read16(words[4..6],little) == 256);
+        assert(read16(words[6..8],little) == 1);
+    }
 }
 
 unittest

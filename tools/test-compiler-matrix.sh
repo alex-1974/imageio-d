@@ -11,5 +11,7 @@ for compiler do
     "$imageio_dub" build --compiler="$compiler" --build=release --force
     "$imageio_dub" build --root=experiments/multichannel_tiff_regression --compiler="$compiler" --build=release --force
     python3 experiments/multichannel_tiff_regression/check.py experiments/multichannel_tiff_regression/multichannel-tiff-regression
+    "$imageio_dub" build --root=experiments/native_tiff_regression --compiler="$compiler" --build=release --force
+    python3 experiments/native_tiff_regression/check.py experiments/native_tiff_regression/native-tiff-regression
     echo "IMAGEIO_CONTROLLED_MATRIX_PASS=$compiler; dub=1.40.0"
 done
