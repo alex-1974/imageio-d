@@ -1,0 +1,15 @@
+[
+  {
+    "id": "F1",
+    "priority": "P2",
+    "title": "Reject SubIFDs as part of the declared one-IFD profile",
+    "commit": "a11e795d252733aee7c143fc78fb281bc2eaadef",
+    "file": "preview/source/preview.d",
+    "line": 186,
+    "case": "/tmp/dunia-final-independent-review/novel/subifd-real.json",
+    "observed_exit": 0,
+    "expected_exit": 1,
+    "impact": "A valid embedded overview through tag 330 is admitted and published despite the separate-file one-IFD profile. No wrong pixel or memory-safety consequence demonstrated.",
+    "suggested_fix": "Expose provider SubIFD presence/count and reject it at the application profile boundary, retaining valid SubIFD and same-directory NextIFD regression controls."
+  }
+]

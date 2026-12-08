@@ -1,0 +1,16 @@
+{
+  "head": "a11e795d252733aee7c143fc78fb281bc2eaadef",
+  "base": "9f0a6c182b02fa75434ac09987d239156506271e",
+  "provider": "b9b922948a335464981cfbbe1d665d76cfb9aed1",
+  "source_hint": "caccd09 (user-supplied; resolve below)",
+  "sha256": {
+    "/tmp/dunia-final-independent-review/frozen/preview/source/app.d": "90c045807d69a77b667b924f6d8525bbc2693bbd8dba185ca8ac5cf04054ff95",
+    "/tmp/dunia-final-independent-review/frozen/preview/source/dunia/preview_cli.d": "149001c9fc31af3993a77ad9634ab65a94f099d45152bfc2ddbe80357977891c",
+    "/tmp/dunia-final-independent-review/frozen/preview/source/preview.d": "b6e4ac83d2a382500abb2cb37e20af5a97b18770be3840e830d5d71696d694ef",
+    "/tmp/dunia-final-independent-review/frozen/tests/review/cli.py": "5cd57ff6b191e51e22fec7df897ff7baa1a7469e58c83bd498508875adc799aa",
+    "/home/alexander/Dokumente/ChatGPT/dunia-image-pipeline/.qualification/develop-packages/candidate/preview": "d0c0f3a2a3fe901fb34c6f1e0fd80e69d6056e722c430b3d306ea72ccfa4f21a",
+    "/home/alexander/Dokumente/ChatGPT/dunia-image-pipeline/.qualification/develop-packages/vendor/imageio-d/.qualified-source-commit": "8b166f257b9d84cc276fe070d78a8f36dd84d37960bb33c37861bb4a0d5eb01a",
+    "/home/alexander/Dokumente/ChatGPT/dunia-image-pipeline/.qualification/develop-packages/candidate/dub.json": "f6fede8069c99adc7dc5428adc0397c50d50876309d85906b9d63b3138504114",
+    "/home/alexander/Dokumente/ChatGPT/dunia-image-pipeline/.qualification/develop-packages/candidate/dub.selections.json": "dfb62c032259bcbb2c5a7f96a10da51f85fc1147fe1aa5016d49abc22698d323"
+  }
+}

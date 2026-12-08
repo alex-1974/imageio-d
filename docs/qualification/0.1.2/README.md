@@ -1,8 +1,31 @@
 # 0.1.2 TIFF maintenance candidate qualification
 
-## Final source receipt
+## SubIFD admission-fact correction
 
-Final corrected production source is `caccd095f1d395b4495030fddddda609fbbde2d1`.
+Production source9ba87c56fee4e2a0a16e4a205dea520e9c000032 additionally preserves
+raw tag330 presence and its first count in public TiffImageInfo. A zero count or
+invalid type cannot masquerade as absence. This is additive technical inspection
+metadata, with no child offset validation, traversal, decoding or format admission.
+It lets a strict consumer reject embedded overviews instead of adding a second
+TIFF parser to the application. The original independent Dunia F1 and GDAL
+confirmation of a valid embedded overview are retained separately.
+
+All six exact compilers with DUB1.40 pass eleven actual unit modules, ordinary
+release,48-file GDAL control,99-case native corpus and20 additional metadata
+presence/count controls over classic/BigTIFF and both byte orders. The metadata
+controls distinguish absent,present0,present1,present2 and invalid-type presence,
+including preservation through planning and decoded-source metadata. They do
+not claim validation of child directories. Archive writer runtime passes floor
+DMD/latest LDC; serial DDox passes and renders both public fields. Raw receipts
+and their SHA256 identities are retained. Earlier broader checks retain their
+original source scope; final-head hosted full workflows requalify this source.
+
+Publication remains explicitly held by the maintainer. No main/tag/release/
+registry/Pages change is authorized or performed.
+
+## Earlier native/sample-format correction receipt
+
+The earlier native/sample-format correction source is `caccd095f1d395b4495030fddddda609fbbde2d1`.
 All six controlled compilers pass eleven actual unit modules, ordinary release,
 the 48-file GDAL control and the expanded 99-case native regression. The
 `final-six-compilers.log` retains that full rerun. Broader fifteen-stage gates
