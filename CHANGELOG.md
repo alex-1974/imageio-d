@@ -2,13 +2,16 @@
 
 This file records release changes and post-release validation commitments.
 
-## Unreleased fixes
+## 0.1.2
 
 - Resolve uniform component BitsPerSample arrays during TIFF inspection, before
   layout/decode planning. Correct inline integer arrays for classic/BigTIFF and
   both byte orders. Preserve mixed-depth rejection and bounded metadata reads.
 - Report complete interleaved pixel strides for multi-component TIFF regions;
   keep per-component channel offsets distinct from the logical X-sample step.
+- Add controlled six-version DMD/LDC qualification with DUB 1.40.0 and actual
+  multi-component TIFF samples checked against GDAL. Execute the clean archive
+  consumer under both compiler families, with assertions enabled.
 
 ## 0.1.1 — bounded public release
 
