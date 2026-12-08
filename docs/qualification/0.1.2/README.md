@@ -1,0 +1,44 @@
+# 0.1.2 TIFF maintenance candidate qualification
+
+This candidate corrects the already released uniform-component TIFF read
+contract. It does not add a format, assign RGB/spectral/CRS semantics, publish
+a version, or establish a deployed Dunia viewport integration.
+
+Production fixes are commit `ea65f51f11f415491ee5ebe78f3594b1cdc3b9fd`, based on
+the affected v0.1.1 release. Harness commit `f4056b9` adds explicit compiler
+selection and fixed-DUB comparison. Metadata/status/archive-run corrections
+are `ee900631d04d1c7cc5fc544de35b9c7758096997`. Source modules are unchanged
+through these latter commits.
+
+`matrix.log` retains six actual Linux x86-64 compiler runs: DMD 2.111.0,
+2.112.1, 2.113.0 and LDC 1.41.0, 1.42.0, 1.43.0, DUB 1.40.0. Each passes
+eleven unittest modules, ordinary release build, and the independent GDAL
+48-file/192-ROI/49,824-exact-scalar control. This run preceded the metadata
+bump and therefore prints version 0.1.1; it is not misrepresented as a
+six-version rerun of changed metadata or workflow files.
+
+`staged-all-gates.log` qualifies the committed ee90063 candidate, using actual
+DMD 2.111.0 and LDC 1.43.0 exposed as the historical scripts' `dmd`/`ldc2`
+names in a private PATH; `dub` is DUB 1.40.0 in that same private directory.
+It passes the complete existing fifteen-stage sequence: units, actual clean
+source-archive runtime with assertions, review hygiene, GeoTIFF inspection,
+range/overview/COG, JPEG, PNG, raster handoff, public TIFF read/write, public
+JPEG/PNG and TIFF→processing→PNG roundtrip. The historical relative dependency
+layout was reproduced in a detached worktree under the local cache, with
+symlinks to installed compression-d 0.3.0, transport-d 0.2.1 and raster-d 0.5.5
+source; no global DUB registration or original checkout was modified. A first
+run from the new differently nested worktree failed because an experimental
+relative compression source path was absent; this setup failure is not
+counted as a passed qualification or hidden as a decoder defect.
+
+`docs.log` records a successful serial DDox build on ee90063. The logs are
+checksummed in `sha256.json`. Dependency/source identities are recorded
+separately in `identity.json`. Hosted checks must pass on the final PR head
+before integration. Release-tag creation remains a deliberate maintainer
+decision under the canonical Git workflow; no main/tag/registry/Pages change
+has been performed by this qualification work.
+
+The original research-only root wording contradicted the existing tagged
+public package. README, AGENTS, ROADMAP and RESEARCH now distinguish that
+historical plan from maintenance of the admitted 0.1.x subset. Broader format
+admission, application acceptance and imagery-d #145/#146 remain separate.
