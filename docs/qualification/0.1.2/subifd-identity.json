@@ -1,0 +1,11 @@
+{
+  "source_commit": "9ba87c56fee4e2a0a16e4a205dea520e9c000032",
+  "files": {
+    "source/imageio/tiff.d": "5c7f865aecebd3993d2042cddcc3eb6bbb48808ed9ed5d6e59b09b03039e8d50",
+    "experiments/native_tiff_regression/check.py": "c301b3c19c983d1d4b1c949e539f0a5b5a41ffb55a366ff7aa37e6cb1d09debd",
+    "experiments/native_tiff_regression/source/app.d": "e71fc7a2aff428efa03dad32356aa78442749a302d197e566b935a595add4ef4",
+    "docs/qualification/0.1.2/subifd-six-compilers.log": "14ae5ccd85ca15dbaa3170a3af7452b8c63ad755edcfd9e6f0f3e946cc16df8a",
+    "docs/qualification/0.1.2/subifd-archive.log": "21e70651e17f7ffc58bf8d6987ddbc80e09415320cbb6a3152d9205ba6a7ccf3",
+    "docs/qualification/0.1.2/subifd-docs.log": "8f0fa1f3d0b524a2deb039608947516f54fc91abfebb48b9b121e8187f8f1f89"
+  }
+}

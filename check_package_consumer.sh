@@ -37,5 +37,10 @@ void main()
     assert(tiff.complete);
 }
 EOF
-dub build --root="$tmp/consumer" --skip-registry=all
+imageio_dub="${DUB:-dub}"
+if [ "$#" -eq 0 ]; then set -- dmd ldc2; fi
+for compiler do
+    "$imageio_dub" run --root="$tmp/consumer" --compiler="$compiler" \
+        --build=debug --skip-registry=all --force
+done
 echo 'clean package archive consumer passed'

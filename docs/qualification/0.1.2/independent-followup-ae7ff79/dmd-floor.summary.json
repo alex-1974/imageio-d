@@ -1,0 +1,353 @@
+{
+  "exact_roi_scalars": 1431,
+  "cases": [
+    {
+      "name": "classic-be-u16-c3-multistrip",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "classic-le-u16-c3-predictor2",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "big-be-u16-c3-predictor2",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "classic-le-i16-c3",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "classic-le-i16-c1-control",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "compact-le-strip-wrap",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "compact-big-be-strip-wrap",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "compact-le-tile-seam",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "compact-big-be-tile-seam-wrap",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "compact-le-strip-no-predictor",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "compact-be-u8-strip",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "explicit-unsigned-external",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "explicit-unsigned-big-inline",
+      "expected": "positive",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "mixed-sampleformat",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "float-sampleformat",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "undefined-sampleformat",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-values",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "wrong-sampleformat-count",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-count",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "wrong-sampleformat-type",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-type",
+      "expected": "reject",
+      "passed": false,
+      "observed_issues": [
+        "unexpected successful decode",
+        "unexpected successful plan"
+      ],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-type-and-count",
+      "expected": "reject",
+      "passed": false,
+      "observed_issues": [
+        "unexpected successful decode",
+        "unexpected successful plan"
+      ],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "truncated-sampleformat",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "sourceFailure"
+      ],
+      "decode_errors": [
+        "sourceFailure"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-type-big-be",
+      "expected": "reject",
+      "passed": false,
+      "observed_issues": [
+        "unexpected successful decode",
+        "unexpected successful plan"
+      ],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-type-and-count-big-be",
+      "expected": "reject",
+      "passed": false,
+      "observed_issues": [
+        "unexpected successful decode",
+        "unexpected successful plan"
+      ],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "none"
+      ]
+    },
+    {
+      "name": "zero-sampleformat-count-big-be",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "huge-sampleformat-count-big-be",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "unsupportedLayout"
+      ],
+      "decode_errors": [
+        "unsupportedLayout"
+      ]
+    },
+    {
+      "name": "uncompressed-short-bytecount",
+      "expected": "reject",
+      "passed": true,
+      "observed_issues": [],
+      "plan_errors": [
+        "none"
+      ],
+      "decode_errors": [
+        "truncated"
+      ]
+    }
+  ]
+}

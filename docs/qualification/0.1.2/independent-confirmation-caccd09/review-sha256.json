@@ -1,0 +1,18 @@
+{
+  "final-verification.json": "fa9b0f77200cb7edb345420a29a38e6541a7f718d1ca2c6f844d3e57a03f8c6c",
+  "report.md": "ad884b08a9a0c5c40098e337fffa27abdf667638ae0e9a14c5454502e190a749",
+  "ldc-upper.summary.json": "75ec0eb9faa8beb54336908e5d9598e7df22242316ae53bcdf92bdbd5d227da9",
+  "runtime-ldc-upper.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "ldc-upper.json": "75f22dd83b7fb0c1f319c08287d807a2cd602d54cd41847cbd2862b052841666",
+  "build-ldc-upper.log": "afb6faf6d5d2d6c760720517e54eb5f0106fc61045d56da053858b0f4c9ad831",
+  "run-receipt.json": "a771282628ad1c1419b98e42ad258ccfeb83a1f1e40afb835efb2ede301902be",
+  "dmd-floor.summary.json": "75ec0eb9faa8beb54336908e5d9598e7df22242316ae53bcdf92bdbd5d227da9",
+  "runtime-dmd-floor.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "dmd-floor.json": "75f22dd83b7fb0c1f319c08287d807a2cd602d54cd41847cbd2862b052841666",
+  "build-dmd-floor.log": "7f94be6fc7968b6d3929d49689963d68c37c33c4cdc3ef6ef001ee066768f67b",
+  "check.log": "d5517e1f8a72f49b9f443f327f8e60e9d685af73aab4c13ce44999acd2640428",
+  "check.py": "1b3862dc611401c8242a6f1da0b0fcc899449637229a2bbc61f32a187357ed44",
+  "identity.json": "dc976194cd2f1c91f6fde034e70af415f42203727c94c50b5bd391eb137b98f5",
+  "requests.json": "1d71656d5ebb63167821840b681fc949190789900cd4d5d2e50c40c090ccd2fd",
+  "consumer.d": "992d2b4d6a24d260aea20407a5db5a5afd2258d9cf1681b2126595c3320bdbcb"
+}

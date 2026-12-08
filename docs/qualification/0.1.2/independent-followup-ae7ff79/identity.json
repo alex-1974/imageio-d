@@ -1,0 +1,8 @@
+{
+  "candidate": "ae7ff79397a28436adde2860d82ff5db9a9f0ee9",
+  "repository": "/home/alexander/Dokumente/ChatGPT/imageio-0.1.2-readiness",
+  "status_before": " M docs/compiler-matrix.md\n?? experiments/multichannel_tiff_regression/dub.selections.json\n?? experiments/multichannel_tiff_regression/multichannel-tiff-regression\n?? experiments/native_tiff_regression/dub.selections.json\n?? experiments/native_tiff_regression/native-tiff-regression\n",
+  "archive_sha256": "66049391978f3afc5071a0ba5de9199f73f8111040476fd22e76318fa76e721d",
+  "consumer_original_sha256": "992d2b4d6a24d260aea20407a5db5a5afd2258d9cf1681b2126595c3320bdbcb",
+  "tiff_source_sha256": "6f7330aa957823db50099c1a4d808645959b1c767823a7650236d5904e81f726"
+}
