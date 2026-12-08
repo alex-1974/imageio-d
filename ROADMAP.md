@@ -1,5 +1,10 @@
 # Roadmap — research and admission gates
 
+Current status: bounded public0.1.1 is already released. The roadmap/research
+sections below retain their original admission chronology, not a denial of that
+released subset. This develop compiler rollout forwards that published baseline;
+the separately prepared0.1.2 native/SubIFD corrections remain unpublished.
+
 ## M0 — Scope and product hypothesis (CURRENT)
 
 - Pure-D implementation is the intended direction from the first production

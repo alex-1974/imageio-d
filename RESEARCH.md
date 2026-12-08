@@ -1,5 +1,10 @@
 # Image I/O research questions
 
+Current status: bounded public0.1.1 is already released. The roadmap/research
+sections below retain their original admission chronology, not a denial of that
+released subset. This develop compiler rollout forwards that published baseline;
+the separately prepared0.1.2 native/SubIFD corrections remain unpublished.
+
 This is an evidence backlog, not an accepted design.
 
 ## Product hypothesis

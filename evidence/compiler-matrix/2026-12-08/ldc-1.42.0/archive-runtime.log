@@ -1,0 +1,14 @@
+cwd: /home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption
+command: ["sh", "tools/verify-published-archive.sh", "/home/alexander/.local/bin/ldc-1.42.0"]
+    Starting Performing "debug" build using /home/alexander/.local/bin/ldc-1.42.0 for x86_64.
+    Building compression-d 0.3.0: building configuration [library]
+    Building containers-d 0.3.1: building configuration [library]
+    Building error-d 0.4.2: building configuration [library]
+    Building transport-d 0.2.1: building configuration [library]
+    Building imageio-d 0.1.1: building configuration [library]
+    Building imageio-d-clean-consumer ~master: building configuration [application]
+     Linking imageio-d-clean-consumer
+     Running ../../../../../tmp/tmp.8Wzb4c8R4J/consumer/imageio-d-clean-consumer 
+clean package archive consumer passed
+
+exit_code: 0

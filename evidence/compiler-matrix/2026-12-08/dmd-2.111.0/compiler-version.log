@@ -1,0 +1,6 @@
+cwd: /home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption
+command: ["/home/alexander/.local/bin/dmd-2.111.0", "--version"]
+DMD64 D Compiler v2.111.0
+Copyright (C) 1999-2025 by The D Language Foundation, All Rights Reserved written by Walter Bright
+
+exit_code: 0

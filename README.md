@@ -222,3 +222,5 @@ questions remain open in `docs/research/JPEG_SOURCE_SINK_CONTRACT.md`.
 An additional research-only native-plane read–modify–write surrogate now
 preflights EXIF/ICC and unknown APP/COM markers, then checks explicit metadata
 copy or discard; it is not a real editor or `imagery-d` consumer test.
+
+Compiler comparison on the published baseline: [matrix scope and receipts](docs/compiler-matrix-adoption.md). This develop rollout does not publish the separate0.1.2 candidate.

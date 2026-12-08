@@ -1,0 +1,4 @@
+/evidence/ export-ignore
+/evidence/** -whitespace
+/tools/test-compiler-matrix.py export-ignore
+/tools/verify-published-archive.sh export-ignore

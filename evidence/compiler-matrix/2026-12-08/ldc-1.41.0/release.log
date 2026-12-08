@@ -1,0 +1,24 @@
+cwd: /home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption
+command: ["/home/alexander/.local/bin/dub-dlang-baseline", "build", "--build=release", "--compiler=/home/alexander/.local/bin/ldc-1.41.0", "--force", "--verbose"]
+Loading local package map at /home/alexander/.dub/packages/local-packages.json
+Note: Failed to determine version of package imagery-d at .. Assuming ~master.
+Lazily loading package compression-d:0.3.0 from /home/alexander/.dub/packages/compression-d/0.3.0/compression-d/
+  Found dependency compression-d 0.3.0
+Lazily loading package transport-d:0.2.1 from /home/alexander/.dub/packages/transport-d/0.2.1/transport-d/
+  Found dependency transport-d 0.2.1
+Lazily loading package containers-d:0.3.1 from /home/alexander/.dub/packages/containers-d/0.3.1/containers-d/
+    Found dependency containers-d 0.3.1
+Lazily loading package error-d:0.4.2 from /home/alexander/.dub/packages/error-d/0.4.2/error-d/
+    Found dependency error-d 0.4.2
+Generating using build
+Configuring dependent imageio-d, deps:"compression-d", "transport-d"
+  Configuring dependent compression-d, deps:
+  Configuring dependent transport-d, deps:"containers-d", "error-d"
+    Configuring dependent containers-d, deps:
+    Configuring dependent error-d, deps:
+    Starting Performing "release" build using /home/alexander/.local/bin/ldc-1.41.0 for x86_64.
+    Building imageio-d 0.1.1: building configuration [library]
+/home/alexander/.local/bin/ldc-1.41.0 -release -enable-inlining -Hkeep-all-bodies -O3 -w -d-version=Have_imageio_d -d-version=Have_compression_d -d-version=Have_transport_d -d-version=Have_containers_d -d-version=Have_error_d -Isource/ -I../../../.dub/packages/compression-d/0.3.0/compression-d/source -I../../../.dub/packages/transport-d/0.2.1/transport-d/source/ -I../../../.dub/packages/containers-d/0.3.1/containers-d/source/ -I../../../.dub/packages/error-d/0.4.2/error-d/source source/imageio/io.d source/imageio/jpeg_io.d source/imageio/package.d source/imageio/png_read.d source/imageio/png_write.d source/imageio/region.d source/imageio/tiff.d source/imageio/tiff_big_write.d source/imageio/tiff_deflate_write.d source/imageio/tiff_jpeg_write.d source/imageio/tiff_lzw_write.d source/imageio/tiff_packbits_write.d source/imageio/tiff_tile_write.d source/imageio/tiff_write.d -lib -oq -cleanup-obj -of/home/alexander/.dub/cache/imageio-d/0.1.1/build/library-release-4AIm3ZmjrZzKsM1awqUKXw/libimageio-d.a -vcolumns
+Copying target from /home/alexander/.dub/cache/imageio-d/0.1.1/build/library-release-4AIm3ZmjrZzKsM1awqUKXw/libimageio-d.a to /home/alexander/Dokumente/ChatGPT/imageio-develop-compiler-adoption
+
+exit_code: 0
