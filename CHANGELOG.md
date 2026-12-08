@@ -4,6 +4,10 @@ This file records release changes and post-release validation commitments.
 
 ## 0.1.2
 
+- Preserve raw SubIFDs tag presence and first count during TIFF inspection,
+  allowing strict consumers to reject embedded overview containers without
+  traversing them. No child-directory decoding support is added.
+
 - Resolve uniform component BitsPerSample arrays during TIFF inspection, before
   layout/decode planning. Correct inline integer arrays for classic/BigTIFF and
   both byte orders. Preserve mixed-depth rejection and bounded metadata reads.

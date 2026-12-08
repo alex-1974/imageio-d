@@ -118,6 +118,15 @@ struct TiffImageInfo
     private TiffTagReference modelTransformationValues;
     private TiffTagReference noData;
     private TiffTagReference jpegTables;
+    /** Whether tag 330 occurs in this directory, even with zero entries.
+        This is a raw presence fact, not validation/traversal of child IFDs.
+        A consumer restricting input to one directory can reject this flag.
+     */
+    bool hasSubIfds;
+    /** Raw declared entry count of the first SubIFDs tag, or zero if absent.
+        No child offsets or overview support are inferred from this count.
+     */
+    ulong subIfdCount;
     ulong nextIfdOffset;
 
     /** Look up a SHORT GeoKey value from GeoKeyDirectoryTag.
@@ -568,6 +577,10 @@ private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
             case 278: info.rowsPerStrip = scalar; break;
             case 284: info.planarConfiguration = scalar; break;
             case 317: info.predictor = scalar; break;
+            case 330:
+                if (!info.hasSubIfds) info.subIfdCount = elements;
+                info.hasSubIfds = true;
+                break;
             case 339: info.sampleFormatValues = reference; ++info.sampleFormatTags; break;
             case 322: info.tileWidth = scalar; break;
             case 323: info.tileLength = scalar; break;
@@ -648,6 +661,10 @@ private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
             case 278: info.rowsPerStrip = cast(uint) scalar; break;
             case 284: info.planarConfiguration = cast(uint) scalar; break;
             case 317: info.predictor = cast(uint) scalar; break;
+            case 330:
+                if (!info.hasSubIfds) info.subIfdCount = elements;
+                info.hasSubIfds = true;
+                break;
             case 339: info.sampleFormatValues = reference; ++info.sampleFormatTags; break;
             case 322: info.tileWidth = cast(uint) scalar; break;
             case 323: info.tileLength = cast(uint) scalar; break;

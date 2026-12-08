@@ -17,6 +17,8 @@ void main(string[] args)
         r["name"] = request["name"];
         r["inspect_ok"] = JSONValue(inspected.ok);
         r["inspect_error"] = JSONValue(to!string(inspected.error));
+        r["has_sub_ifds"] = JSONValue(inspected.info.hasSubIfds);
+        r["sub_ifd_count"] = JSONValue(inspected.info.subIfdCount);
         r["bits"] = JSONValue(inspected.info.bitsPerSample);
         r["little"] = JSONValue(inspected.info.header.littleEndian);
         r["big"] = JSONValue(inspected.info.header.bigTiff);
@@ -29,6 +31,10 @@ void main(string[] args)
             auto decoded = decodeRegion(source, xywh[0], xywh[1], xywh[2], xywh[3]);
             JSONValue w;
             w["xywh"] = JSONValue(xywh[]);
+            w["plan_has_sub_ifds"] = JSONValue(plan.plan.info.hasSubIfds);
+            w["plan_sub_ifd_count"] = JSONValue(plan.plan.info.subIfdCount);
+            w["decoded_has_sub_ifds"] = JSONValue(decoded.sourceInfo.hasSubIfds);
+            w["decoded_sub_ifd_count"] = JSONValue(decoded.sourceInfo.subIfdCount);
             w["plan_ok"] = JSONValue(plan.ok);
             w["plan_error"] = JSONValue(to!string(plan.error));
             w["decoded_ok"] = JSONValue(decoded.ok);

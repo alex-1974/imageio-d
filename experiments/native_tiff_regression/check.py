@@ -111,3 +111,39 @@ with tempfile.TemporaryDirectory(prefix='imageio-native-tiff-') as directory:
     print(f'NATIVE_TIFF_REVIEW_REGRESSION=PASS; {len(cases)} cases, '
         f'{len(positive)} GDAL native controls/{scalar_count} scalars, '
         f'{comparisons} decoded whole/ROI scalar comparisons')
+
+    # Technical metadata only: do not traverse/admit child directories. These
+    # independent byte-level fixtures separately exercise absent vs present0.
+    metadata = []
+    expected_metadata = []
+    for big in [False, True]:
+        for little in [False, True]:
+            for count in [None, 0, 1, 2, 'invalid-type-zero']:
+                present = count is not None
+                size = 1 if count == 'invalid-type-zero' else count
+                case = fixture.make(f'subifd-{big}-{little}-{count}', big=big,
+                    little=little, format_values=([0]*size if present else None),format_type=4)
+                if present:
+                    path = Path(case['path']); data = bytearray(path.read_bytes())
+                    order = 'little' if little else 'big'
+                    offset, stride, count_size = (16,20,8) if big else (8,12,2)
+                    entries = int.from_bytes(data[offset:offset+count_size],order)
+                    for i in range(entries):
+                        p = offset + count_size + i*stride
+                        if int.from_bytes(data[p:p+2],order)==339:
+                            data[p:p+2]=(330).to_bytes(2,order)
+                            if count == 'invalid-type-zero': data[p+2:p+4]=bytes(2)
+                            break
+                    else: raise AssertionError('missing generator tag')
+                    path.write_bytes(data)
+                metadata.append(case); expected_metadata.append((present,size or 0))
+    requests.write_text(json.dumps(metadata))
+    results = json.loads(subprocess.check_output([str(Path(sys.argv[1]).resolve()),str(requests)],text=True))
+    assert len(results)==len(metadata)==20
+    for case,result,expected in zip(metadata,results,expected_metadata):
+        assert result['inspect_ok'] and (result['has_sub_ifds'],result['sub_ifd_count'])==expected,case['name']
+        for window in result['windows']:
+            assert window['plan_ok'] and window['decoded_ok'],case['name']
+            assert (window['plan_has_sub_ifds'],window['plan_sub_ifd_count'])==expected,case['name']
+            assert (window['decoded_has_sub_ifds'],window['decoded_sub_ifd_count'])==expected,case['name']
+    print('SUBIFD_METADATA=PASS;20 classic/BigTIFF endian/presence/count controls; no child traversal')
