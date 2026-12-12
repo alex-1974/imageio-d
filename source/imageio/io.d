@@ -133,10 +133,17 @@ private final class StagedFileSink : ByteSink
             return WriteResult.failure(WriteFailure(WriteError.limitExceeded));
         if (!file.isOpen)
             return WriteResult.failure(WriteFailure(WriteError.destinationFailure));
-        try file.rawWrite(source);
+        try writeBytes(source);
         catch (Exception)
             return WriteResult.failure(WriteFailure(WriteError.destinationFailure));
         return WriteResult.success(WriteValue(source.length));
+    }
+
+    private void writeBytes(scope const(ubyte)[] source) @trusted
+    {
+        // The sink owns the open File. rawWrite uses the slice only for
+        // this call. On Windows Phobos also sets the descriptor mode.
+        file.rawWrite(source);
     }
 
     void close() @safe
