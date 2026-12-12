@@ -1,0 +1,51 @@
+name: Writer with transport candidate
+
+on:
+  push:
+    branches: [codex/writer-transport-candidate]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: alex-1974/transport-d
+          ref: 7b99e8aaa1892ced79b39e970170aecda20e0412
+          path: .transport-candidate
+          persist-credentials: false
+      - uses: dlang-community/setup-dlang@v2
+        id: toolchain
+        with:
+          compiler: ldc-1.43.0
+          dc_format: shortname
+      - name: Run transport package and contract tests
+        shell: bash
+        run: |
+          git -C .transport-candidate rev-parse HEAD
+          "$DC" --version
+          dub --version
+          dub test --root=.transport-candidate --compiler="$DC" --force
+          dub test --root=.transport-candidate/tests --compiler="$DC" --force
+      - name: Run imageio package tests against the transport checkout
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        shell: bash
+        run: |
+          dub add-local .transport-candidate 0.2.1
+          dub describe --compiler="$DC" | node -e '
+            const fs = require("node:fs");
+            const candidate = JSON.parse(fs.readFileSync(0, "utf8"))
+              .packages.find(p => p.name === "transport-d");
+            if (!candidate || fs.realpathSync(candidate.path) !== fs.realpathSync(".transport-candidate")) {
+              throw new Error("DUB did not select the transport candidate checkout");
+            }
+            console.log(candidate.path);
+          '
+          dub test --compiler="$DC" --force
