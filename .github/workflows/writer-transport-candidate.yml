@@ -49,3 +49,7 @@ jobs:
             console.log(candidate.path);
           '
           dub test --compiler="$DC" --force
+      - name: Check all four transport file operations with a native temp path
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        shell: bash
+        run: dub run --root=validation/transport-files --compiler="$DC" --build=debug --force

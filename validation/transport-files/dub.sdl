@@ -1,0 +1,3 @@
+name "transport-file-candidate-probe"
+targetType "executable"
+dependency "transport-d" path="../../.transport-candidate"
