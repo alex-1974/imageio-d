@@ -2,6 +2,11 @@
 
 This file records release changes and post-release validation commitments.
 
+## Unreleased
+
+- isolate concurrent file writers with exclusive staging files and report
+  write, close and rename failures before publishing output;
+
 ## 0.1.1 — bounded public release
 
 - added the format-neutral bounded TIFF writer entry points `writeImage` and
