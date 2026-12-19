@@ -50,10 +50,17 @@ Both TIFF readers cover uncompressed blocks, Deflate, PackBits, LZW and the
 bounded baseline JPEG paths. JPEG-in-TIFF is limited to UInt8 gray or
 three-component 4:4:4 blocks. TIFF inspection reports selected raw GeoTIFF
 tags and SubIFD presence. TIFF strip writers can encode selected GeoKeys
-and GDAL NoData tags, subject to the writer's bounds. The PNG reader reports
-`tEXt` ranges and decodes palette indices. Its writer accepts an explicit
-palette and text. JPEG exposes selected component signals and opaque
-EXIF/ICC payloads, with explicit policy for EXIF/ICC writes.
+and GDAL NoData tags, subject to the writer's bounds. The PNG reader decodes
+palette indices, and its writer accepts an explicit palette and text. JPEG
+exposes selected component signals and supports explicit EXIF/ICC writes.
+
+`inspectImageMetadata` reports bounded metadata locations and per-field states
+for TIFF, BigTIFF, JPEG and PNG. `transferMetadata` lets callers copy selected
+known payloads into their own buffer, drop them or reject the transfer.
+`ImageRegionInfo.representation` and `inspectPngRepresentation` report numeric
+type, packing, byte order and technical palette, CFA and alpha declarations.
+See the [representation and metadata contract](docs/research/IMAGE_REGION_CONTRACT.md)
+for scan boundaries, storage lifetimes and writer support.
 
 Use `supports` to check a variant. For example, JPEG progressive and PNG
 Adam7 return false. Capability descriptors show the applicable default

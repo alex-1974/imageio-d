@@ -118,6 +118,7 @@ struct ImagePlaneInfo
     uint verticalSampling = 1;
     PlaneSamplingGeometry geometry;
     ComponentRole role = ComponentRole.generic;
+    SampleRepresentation samples; /// Physical and logical plane samples.
 }
 
 /** Neutral component role reported by a decoder, never a colour conversion. */
@@ -129,7 +130,7 @@ enum ComponentRole : ubyte
     chromaRed
 }
 
-/** A caller-owned decoded component plane.
+/** A decoded component plane with explicit storage provenance.
     Plane dimensions may differ from the region dimensions, for example for
     subsampled JPEG chroma components. */
 struct ImagePlane
@@ -147,13 +148,19 @@ struct ImagePlane
         source geometry valid. */
     Rational referenceOffsetX;
     Rational referenceOffsetY;
+    PixelStorage storage; /// Lifetime contract of the data slice.
 }
 
-/** Copy a visible block into a plane with explicit geometry. */
+/** Copy a one-byte-per-sample block into a plane with explicit geometry.
+    An unspecified sample representation uses the historical UInt8 layout.
+ */
 bool copyPlaneBlock(ref ImagePlane destination, ImagePlane source,
     size_t destinationX, size_t destinationY, size_t width, size_t height)
 @safe
 {
+    if ((destination.info.samples.bitDepth != 0 && destination.info.samples.bitDepth != 8)
+        || (source.info.samples.bitDepth != 0 && source.info.samples.bitDepth != 8))
+        return false;
     if (destinationX > destination.width || destinationY > destination.height
         || width > destination.width - destinationX
         || height > destination.height - destinationY
@@ -195,7 +202,10 @@ struct PlaneAccumulator
     }
 }
 
-/** A two-dimensional decoded image region. */
+/** A two-dimensional decoded image region.
+    Copies share the underlying slices. Decoder-owned data is retained by
+    any live slice that refers to it.
+ */
 struct ImageRegion
 {
     ImageRegionInfo info;
@@ -203,6 +213,7 @@ struct ImageRegion
     size_t originY;
     ubyte[] data;
     ImagePlane[] planes;
+    PixelStorage storage; /// Lifetime contract of the region and its planes.
 }
 
 /** Technical description of decoded image samples. */
@@ -223,6 +234,7 @@ struct ImageRegionInfo
     size_t planeStrideBytes = 0;
     SourceModel sourceModel = SourceModel.unknown;
     SourceColorMetadata colorMetadata;
+    ImageRepresentation representation; /// Describes the actual sample bytes.
 }
 
 /** Neutral source signalling discovered in encoded metadata. */
@@ -255,13 +267,70 @@ struct SourceColorMetadata
     ByteOrder byteOrder = ByteOrder.unknown;
 }
 
-enum MetadataState : ubyte { absent, known, unsupported, conflicting }
+/** State of an individual technical field.
+    Absent means the field was checked; unknown means it could not be established.
+ */
+enum MetadataState : ubyte { absent, known, unsupported, conflicting, unknown }
 enum ColorRange : ubyte { unknown, full, video }
 enum TransferFunction : ubyte { unknown, linear, sRGB }
 enum ColorPrimaries : ubyte { unknown, bt601, bt709 }
 enum ColorMatrix : ubyte { unknown, bt601, bt709, identity }
 enum SampleSignedness : ubyte { unknown, unsigned, signed }
-enum ByteOrder : ubyte { unknown, littleEndian, bigEndian }
+enum ByteOrder : ubyte { unknown, littleEndian, bigEndian, notApplicable }
+
+/** How sample bytes are retained. The initial value has unspecified provenance. */
+enum PixelStorage : ubyte
+{
+    unspecified,
+    owned,          /// Allocation independent of encoded input; slices may alias.
+    borrowed,       /// View valid only while its separate owner retains the bytes.
+    callerProvided  /// Output written into storage supplied by the caller.
+}
+
+/// Logical numeric representation, independent of byte and bit layout.
+enum SampleNumericType : ubyte { unknown, unsignedInteger, signedInteger, floatingPoint }
+
+/// Physical storage order of samples within a row.
+enum SamplePacking : ubyte { unknown, byteAligned, mostSignificantBitsFirst }
+
+/** Numeric type, precision, physical packing and byte order.
+    The initial descriptor is unknown. A zero precision is unresolved.
+    Byte order applies to byte-aligned samples wider than one byte.
+ */
+struct SampleRepresentation
+{
+    SampleNumericType numericType;
+    uint bitDepth;
+    SamplePacking packing;
+    ByteOrder byteOrder;
+    MetadataState numericState = MetadataState.unknown;
+}
+
+/// What the source explicitly declares about alpha or transparency.
+enum AlphaSignal : ubyte { unspecified, associated, unassociated, colorKey, paletteTable }
+
+/** Technical alpha declaration. Only a known component signal has a
+    meaningful zero-based component index.
+ */
+struct AlphaInfo
+{
+    MetadataState state = MetadataState.unknown;
+    AlphaSignal signal;
+    size_t component;
+}
+
+/** Sample representation and technical source signalling.
+    Palette samples are indices in the source palette. A declared CFA whose
+    pattern is outside the current decoder contract has unsupported state.
+    The initial value has unknown fields.
+ */
+struct ImageRepresentation
+{
+    SampleRepresentation samples;
+    MetadataState palette = MetadataState.unknown;
+    MetadataState cfa = MetadataState.unknown;
+    AlphaInfo alpha;
+}
 
 enum SampleFormat : ubyte
 {

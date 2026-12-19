@@ -116,7 +116,11 @@ PngMetadataInfo inspectPngMetadata(scope const(ubyte)[] file,
     return PngMetadataInfo(ImageReadError.none, count);
 }
 
-/** Inspect and decode a non-interlaced PNG into caller-owned pixel storage. */
+/** Decode a non-interlaced PNG into caller-provided pixel storage.
+    The input, output and workspace are used only during the call. Packed
+    samples retain high-bit-first order and UInt16 bytes remain big endian.
+    See $(D inspectPngRepresentation) for the corresponding descriptor.
+ */
 ImageReadResult readPng(scope const(ubyte)[] file, scope ubyte[] destination,
     size_t rowStride, ref InflateWorkspace workspace,
     size_t maximumPixels = pngDefaultMaximumPixels) @safe

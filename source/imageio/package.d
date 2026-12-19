@@ -10,6 +10,7 @@ module imageio;
 public import imageio.region;
 public import imageio.io;
 public import imageio.format;
+public import imageio.metadata;
 public import imageio.tiff;
 public import imageio.tiff_write;
 public import imageio.tiff_big_write;

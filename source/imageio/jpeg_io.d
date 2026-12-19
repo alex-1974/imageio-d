@@ -134,7 +134,9 @@ ImageWriteResult writeJpeg(ByteSink sink, JpegWriteInfo info,
         hasMetadata ? MetadataDisposition.preserved : MetadataDisposition.notApplicable);
 }
 
-/** Decode supported baseline JPEG samples into caller-owned interleaved output. */
+/** Decode baseline JPEG into caller-provided interleaved UInt8 output.
+    The input and destination are used only during the call.
+ */
 ImageReadResult readJpeg(scope const(ubyte)[] encoded, scope ubyte[] destination,
     size_t rowStride, Limits limits = Limits.init) @safe
 {

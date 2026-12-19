@@ -5,10 +5,18 @@
 
 ## Ownership
 
-`ImageRegion.data` owns its decoded byte payload in the current allocating
-decoder path. A consumer may copy it into another owner, for example a
-`raster-d` lease. The imageio decoder does not return a borrow into a
-transport buffer.
+`decodeRegion` and the JPEG plane decoders return GC-managed arrays whose
+storage is independent of the encoded source. They report
+`PixelStorage.owned`. Copying a region or retaining a live slice keeps the
+same backing data accessible. The arrays can alias copies and therefore
+offer shared storage. Readers publish the arrays once and perform no later
+mutation.
+
+`readPng` and `readJpeg` write into caller-provided buffers and report the byte
+count. The caller controls the buffer lifetime. Manually assembled regions
+and planes can declare borrowed storage or caller-provided storage. Borrowed
+views require their separate owner to keep the bytes alive. Default
+constructed storage provenance is unspecified.
 
 ## Coordinates
 
@@ -53,6 +61,25 @@ performs resampling.
 - stride fields are byte strides and must be nonzero for an explicitly
   strided region.
 
+### Numeric representation and source signalling
+
+`SampleRepresentation` keeps the logical unsigned, signed or float type
+separate from bit depth, physical packing and byte order. The existing
+`SampleFormat` continues to describe the decoded format. TIFF can report a
+signed or float declaration during inspection. Its pixel decoder still
+accepts the qualified unsigned subset. Mixed or duplicate sample-format
+declarations report a conflict. TIFF UInt16 stores the original byte order
+in the result. JPEG component planes contain byte-aligned UInt8 samples and
+carry the existing source and crop phase descriptors.
+
+`inspectPngRepresentation` reads technical sample information without
+inflating pixels. Packed gray and index values are high-bit-first and UInt16
+bytes are big endian. Palette indices remain indices. Alpha reports a
+declared component, color key, palette table or an explicit field state.
+TIFF ExtraSamples distinguishes associated and unassociated alpha. Source
+CFA signalling is visible as unsupported pending a qualified pattern and
+camera-format contract.
+
 The current decoder emits tightly packed regions. Consumers must not infer
 RGB(A), alpha, NoData, radiometry, colour space or CRS semantics from the
 technical component count.
@@ -86,15 +113,40 @@ for GeoTIFF model type, raster type, geographic CRS and projected CRS. These
 are numeric source identifiers only; resolving them into CRS definitions or
 performing coordinate operations belongs above image I/O.
 
-## Lifetime and mutation
+## Metadata discovery and transfer
 
-The returned region remains valid until its owning `ImageRegion` value is
-destroyed or its `data` storage is changed. Consumers must copy before
-retaining data beyond that lifetime. Imageio does not mutate a returned
-region after publication.
+`inspectImageMetadata` takes the format, complete encoded slice and a
+caller-provided table. The `@safe @nogc` call reports offsets and lengths and
+holds no references to the input. The table is scratch during inspection.
+Only its reported prefix is usable after success. The configured byte count
+and record count limit apply before unbounded metadata processing. Use
+`fieldState` to distinguish a known envelope, absence in the scanned scope,
+unknown state after failed inspection, unsupported data or competing
+declarations.
 
-## Future streaming
+| Container | Inspection boundary and payloads | Existing encoding paths |
+|---|---|---|
+| JPEG | Marker envelopes through the first scan. EXIF APP1, standard XMP APP1, IPTC image resources in APP13, ordered ICC fragments, comments and opaque records. Extended XMP is identified as unsupported. | `writeJpeg` accepts selected EXIF and assembled ICC bytes. |
+| PNG | Chunk envelopes through IEND. EXIF, ICC, text including XMP and the conventional IPTC keyword, palette and transparency declarations, and unknown ancillary chunks. IDAT integrity belongs to pixel decoding. | `writePng` accepts an explicit palette and one `tEXt` value. |
+| TIFF and BigTIFF | First IFD, including inline and ranged tag values. EXIF and other child IFD pointers are reported as unsupported and left untraversed. | Strip writers accept selected technical GeoKey and GDAL NoData values at their documented limits. |
 
-A future callback/tile API may provide borrowed regions. That API must be a
-separate contract and must state callback-scoped lifetime explicitly; it does
-not change the allocating `ImageRegion` contract above.
+`transferMetadata` applies copy, drop or reject to the caller's selection.
+It copies known payload bytes in order into a separate caller-provided
+destination after preflight. Unknown or unsupported records cannot be
+promoted to known payloads by copying; dropping them is explicit. On rejection
+or insufficient space the destination stays untouched. The caller can keep
+the copied bytes independently of the encoded input and pass admissible
+fields through the format-specific writer. TIFF numeric tag payloads and PNG
+ICC chunk bodies retain their container encoding. JPEG ICC fragments can be
+concatenated in the catalog's order when selecting them for the JPEG writer.
+
+Pixel fidelity is independent of metadata transfer. PNG and the uncompressed
+TIFF tests compare exact sample bytes. JPEG tests compare exact copied
+metadata while exercising lossy encoding. Container framing and validated
+byte ranges authorize byte copying only. Re-encoding still requires the
+target writer's policy, and applications remain responsible for deciding
+whether copied metadata describes the output pixels.
+
+Technical references: [PNG Third Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/),
+[TIFF 6.0](https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf) and
+[Adobe XMP Storage in Files](https://dl.photoprism.app/pdf/specifications/20120101-Adobe_XMP_Specification_Part_3.pdf).
