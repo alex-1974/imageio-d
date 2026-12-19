@@ -10,4 +10,7 @@ test -s docs/index.html
 test -s docs/imageio.html
 test -s docs/imageio/region.html
 test -s docs/imageio/tiff.html
+test -s docs/imageio/format/probeImageFormat.html
+test -s docs/imageio/format/formatCapabilities.html
+test -s docs/imageio/format/FormatCapabilities.html
 echo "imageio-d DDOX documentation passed"

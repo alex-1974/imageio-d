@@ -20,7 +20,7 @@ sourcePaths "source"
 EOF
 cat > "$tmp/consumer/source/app.d" <<'EOF'
 import imageio;
-import transport : MemorySink;
+import transport : MemorySink, MemorySource;
 
 void main()
 {
@@ -35,6 +35,19 @@ void main()
     auto tiff = writeClassicTiff(tiffSink, TiffWriteInfo(1, 1, 3, 1),
         pixel[], 3);
     assert(tiff.complete);
+
+    auto bigTiffSink = new MemorySink();
+    auto bigTiff = writeBigTiff(bigTiffSink, TiffWriteInfo(1, 1, 3, 1), pixel[], 3);
+    assert(bigTiff.complete);
+
+    assert(probeImageFormat(new MemorySource(sink.data)).format == ImageFormat.png);
+    assert(probeImageFormat(new MemorySource(jpegSink.data)).format == ImageFormat.jpeg);
+    assert(probeImageFormat(new MemorySource(tiffSink.data)).format == ImageFormat.tiff);
+    assert(probeImageFormat(new MemorySource(bigTiffSink.data)).format == ImageFormat.bigTiff);
+    assert(formatCapabilities(ImageFormat.tiff, ImageIODirection.read)
+        .supports(FormatVariant.tiffTiles));
+    assert(!formatCapabilities(ImageFormat.tiff, ImageIODirection.write)
+        .supports(FormatVariant.tiffTiles));
 }
 EOF
 imageio_dub="${DUB:-dub}"

@@ -7,6 +7,8 @@
  */
 module imageio.tiff;
 
+public import imageio.format : ImageFormat;
+
 import transport : ByteRange, ByteSource, ReadError, ReadLimits, ReadResult;
 import imageio.region : ImageRegion, ImageRegionInfo, ImagePlane, ImagePlaneInfo,
     PixelLayout, SampleFormat, ComponentRole, SourceModel, MetadataState,
@@ -169,12 +171,6 @@ enum TiffInspectionError : ubyte
     invalidByteOrder,
     invalidMagic,
     unsupportedVersion
-}
-
-enum ImageFormat : ubyte
-{
-    unknown,
-    tiff
 }
 
 struct FormatDetectionResult
@@ -504,7 +500,8 @@ TiffInspectionResult inspectHeader(ByteSource source)
     return TiffInspectionResult(TiffInspectionError.invalidByteOrder);
 }
 
-/** Detect the image container from its signature, not its file extension. */
+/** Legacy TIFF-only detection. Both classic TIFF and BigTIFF return
+    $(D ImageFormat.tiff). Use $(D probeImageFormat) for neutral detection. */
 FormatDetectionResult detectFormat(ByteSource source)
 @safe
 {

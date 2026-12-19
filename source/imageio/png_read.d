@@ -5,6 +5,7 @@ import compression.checksum : crc32;
 import compression.core : DecodeLimits, DecodeStatus;
 import compression.deflate : InflateWorkspace;
 import compression.zlib : inflateZlib;
+import imageio.format : pngDefaultMaximumPixels, pngSignature;
 import imageio.io : ImageReadError, ImageReadResult;
 
 struct PngReadInfo
@@ -84,8 +85,7 @@ private bool unfilterRow(scope ubyte[] row, scope const(ubyte)[] previous, size_
 PngMetadataInfo inspectPngMetadata(scope const(ubyte)[] file,
     scope PngTextChunk[] textChunks) @safe pure nothrow @nogc
 {
-    static immutable ubyte[8] sig = [137, 80, 78, 71, 13, 10, 26, 10];
-    if (file.length < 8 || file[0 .. 8] != sig[])
+    if (file.length < 8 || file[0 .. 8] != pngSignature[])
         return PngMetadataInfo(ImageReadError.unsupportedFormat);
     size_t count;
     for (size_t p = 8; p < file.length;)
@@ -119,10 +119,9 @@ PngMetadataInfo inspectPngMetadata(scope const(ubyte)[] file,
 /** Inspect and decode a non-interlaced PNG into caller-owned pixel storage. */
 ImageReadResult readPng(scope const(ubyte)[] file, scope ubyte[] destination,
     size_t rowStride, ref InflateWorkspace workspace,
-    size_t maximumPixels = 64 * 1024 * 1024) @safe
+    size_t maximumPixels = pngDefaultMaximumPixels) @safe
 {
-    static immutable ubyte[8] sig = [137, 80, 78, 71, 13, 10, 26, 10];
-    if (file.length < 8 || file[0 .. 8] != sig[])
+    if (file.length < 8 || file[0 .. 8] != pngSignature[])
         return ImageReadResult(ImageReadError.unsupportedFormat);
     if (file.length < 33 || file[12 .. 16] != cast(const(ubyte)[])"IHDR")
         return ImageReadResult(ImageReadError.malformedInput);

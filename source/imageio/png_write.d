@@ -6,6 +6,7 @@ import compression.core : DecodeStatus;
 import compression.encode : encodeZlibStored, zlibStoredSize;
 import compression.checksum : crc32;
 import transport : ByteSink;
+import imageio.format : pngSignature;
 import imageio.io : ImageWriteError, ImageWriteOptions, ImageWriteResult,
     MetadataDisposition, MetadataPolicy, mapSinkFailure;
 
@@ -104,7 +105,7 @@ ImageWriteResult writePng(ByteSink sink, PngWriteInfo info,
     const textBytes = hasText ? 12 + info.textKeyword.length
         + info.textValue.length + 1 : 0;
     auto output = new ubyte[](57 + encoded.produced + paletteBytes + textBytes);
-    output[0 .. 8] = [137, 80, 78, 71, 13, 10, 26, 10];
+    output[0 .. 8] = pngSignature[];
     ubyte[13] ihdr; put32(ihdr[], 0, info.width); put32(ihdr[], 4, info.height);
     ihdr[8] = info.bitDepth; ihdr[9] = info.colorType;
     auto p = chunk(output, 8, cast(const(ubyte)[])"IHDR", ihdr[]);
