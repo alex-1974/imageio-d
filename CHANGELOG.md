@@ -6,6 +6,26 @@ This file records release changes and post-release validation commitments.
 
 - isolate concurrent file writers with exclusive staging files and report
   write, close and rename failures before publishing output;
+- require transport-d v0.2.3 for Windows file I/O.
+
+## 0.1.2
+
+- Preserve raw SubIFDs tag presence and first count during TIFF inspection,
+  allowing strict consumers to reject embedded overview containers without
+  traversing them. No child-directory decoding support is added.
+
+- Resolve uniform component BitsPerSample arrays during TIFF inspection, before
+  layout/decode planning. Correct inline integer arrays for classic/BigTIFF and
+  both byte orders. Preserve mixed-depth rejection and bounded metadata reads.
+- Report complete interleaved pixel strides for multi-component TIFF regions;
+  keep per-component channel offsets distinct from the logical X-sample step.
+- Reconstruct UInt16 Predictor 2 at component width in file byte order, including
+  carry/wrap, and accept compressed strip sizes smaller than the decoded size.
+- Reject explicit signed, floating, undefined or mixed TIFF SampleFormat before
+  returning unsigned output; the admitted decoder subset remains UInt8/UInt16.
+- Add controlled six-version DMD/LDC qualification with DUB 1.40.0 and actual
+  multi-component TIFF samples checked against GDAL. Execute the clean archive
+  consumer under both compiler families, with assertions enabled.
 
 ## 0.1.1 — bounded public release
 

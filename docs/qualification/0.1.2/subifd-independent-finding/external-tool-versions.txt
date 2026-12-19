@@ -1,0 +1,2 @@
+GDAL 3.13.3 "Iowa City", released 2026/08/13
+Python 3.14.8

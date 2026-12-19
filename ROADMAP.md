@@ -1,11 +1,14 @@
 # Roadmap — research and admission gates
 
-Current status: bounded public0.1.1 is already released. The roadmap/research
-sections below retain their original admission chronology, not a denial of that
-released subset. This develop compiler rollout forwards that published baseline;
-the separately prepared0.1.2 native/SubIFD corrections remain unpublished.
+The bounded TIFF, PNG and JPEG package is published through v0.1.2. The
+maintenance release covers native TIFF corrections and technical SubIFD
+inspection. The writer isolation changes are on `develop`. See README and
+CHANGELOG for package scope.
 
-## M0 — Scope and product hypothesis (CURRENT)
+The milestones below preserve the original admission plan. Broader formats
+and deployed Dunia validation have separate qualification gates.
+
+## M0 — Scope and product hypothesis
 
 - Pure-D implementation is the intended direction from the first production
   slice; no C/C++ backend or wrapper is part of the target architecture.
