@@ -1,0 +1,257 @@
+[
+  {
+    "name": "classic-be-u16-c3-multistrip",
+    "path": "/tmp/imageio-012-independent-review-followup-caccd09/fixtures/classic-be-u16-c3-multistrip.tif",
+    "windows": [
+      [
+        0,
+        0,
+        3,
+        2
+      ],
+      [
+        1,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        1,
+        1,
+        1
+      ]
+    ],
+    "expected_values": [
+      255,
+      511,
+      1023,
+      256,
+      512,
+      1024,
+      942,
+      5507,
+      10144,
+      774,
+      1030,
+      1542,
+      775,
+      1031,
+      1543,
+      1963,
+      6542,
+      11173
+    ],
+    "width": 3,
+    "height": 2,
+    "channels": 3,
+    "depth": 16,
+    "order": "big",
+    "signed": false,
+    "expect": "positive"
+  },
+  {
+    "name": "zero-sampleformat-type",
+    "path": "/tmp/imageio-012-independent-review-followup-caccd09/fixtures/zero-sampleformat-type.tif",
+    "windows": [
+      [
+        0,
+        0,
+        3,
+        2
+      ],
+      [
+        1,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        1,
+        1,
+        1
+      ]
+    ],
+    "expected_values": [
+      65535,
+      32768,
+      32769,
+      256,
+      512,
+      1024,
+      942,
+      5507,
+      10144,
+      774,
+      1030,
+      1542,
+      775,
+      1031,
+      1543,
+      1963,
+      6542,
+      11173
+    ],
+    "width": 3,
+    "height": 2,
+    "channels": 3,
+    "depth": 16,
+    "order": "little",
+    "signed": true,
+    "expect": "reject"
+  },
+  {
+    "name": "zero-sampleformat-type-and-count",
+    "path": "/tmp/imageio-012-independent-review-followup-caccd09/fixtures/zero-sampleformat-type-and-count.tif",
+    "windows": [
+      [
+        0,
+        0,
+        3,
+        2
+      ],
+      [
+        1,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        1,
+        1,
+        1
+      ]
+    ],
+    "expected_values": [
+      65535,
+      32768,
+      32769,
+      256,
+      512,
+      1024,
+      942,
+      5507,
+      10144,
+      774,
+      1030,
+      1542,
+      775,
+      1031,
+      1543,
+      1963,
+      6542,
+      11173
+    ],
+    "width": 3,
+    "height": 2,
+    "channels": 3,
+    "depth": 16,
+    "order": "little",
+    "signed": true,
+    "expect": "reject"
+  },
+  {
+    "name": "zero-sampleformat-type-big-be",
+    "path": "/tmp/imageio-012-independent-review-followup-caccd09/fixtures/zero-sampleformat-type-big-be.tif",
+    "windows": [
+      [
+        0,
+        0,
+        3,
+        2
+      ],
+      [
+        1,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        1,
+        1,
+        1
+      ]
+    ],
+    "expected_values": [
+      65535,
+      32768,
+      32769,
+      256,
+      512,
+      1024,
+      942,
+      5507,
+      10144,
+      774,
+      1030,
+      1542,
+      775,
+      1031,
+      1543,
+      1963,
+      6542,
+      11173
+    ],
+    "width": 3,
+    "height": 2,
+    "channels": 3,
+    "depth": 16,
+    "order": "big",
+    "signed": true,
+    "expect": "reject"
+  },
+  {
+    "name": "zero-sampleformat-type-and-count-big-be",
+    "path": "/tmp/imageio-012-independent-review-followup-caccd09/fixtures/zero-sampleformat-type-and-count-big-be.tif",
+    "windows": [
+      [
+        0,
+        0,
+        3,
+        2
+      ],
+      [
+        1,
+        0,
+        2,
+        2
+      ],
+      [
+        2,
+        1,
+        1,
+        1
+      ]
+    ],
+    "expected_values": [
+      65535,
+      32768,
+      32769,
+      256,
+      512,
+      1024,
+      942,
+      5507,
+      10144,
+      774,
+      1030,
+      1542,
+      775,
+      1031,
+      1543,
+      1963,
+      6542,
+      11173
+    ],
+    "width": 3,
+    "height": 2,
+    "channels": 3,
+    "depth": 16,
+    "order": "big",
+    "signed": true,
+    "expect": "reject"
+  }
+]

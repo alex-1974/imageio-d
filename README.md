@@ -1,8 +1,8 @@
-# imageio-d — Image I/O research
+# imageio-d — Bounded image I/O for D
 
-**Status: 0.1.1 release — bounded public release.**
+**Status: bounded 0.1.x public package.**
 
-No preview or partial release is implied. The 0.1.1 release has a
+No preview or partial release is implied. The 0.1.x release line has a
 declared supported subset and requires qualified
 read/write support for TIFF, JPEG and PNG, including their declared metadata,
 failure, ownership and consumer contracts. Research probes do not count as
@@ -14,8 +14,8 @@ already-decoded numeric raster/image processing. Investigate existing D
 libraries first; implement only when a consumer-driven experiment shows a
 capability gap and the repository's admission gate is satisfied.
 
-The current branch contains the 0.1.1 release and its research-backed DUB package.
-public API probes. The qualified research slice includes bounded TIFF ROI
+The package and its public API probes are research-backed. The admitted subset
+includes bounded TIFF ROI
 decoding and explicit TIFF writers for UInt8/UInt16 strips/tiles, classic and
 BigTIFF, Deflate, PackBits, LZW and baseline JPEG-in-TIFF, plus independent
 JPEG and PNG read/write paths. Unsupported variants remain explicit; no

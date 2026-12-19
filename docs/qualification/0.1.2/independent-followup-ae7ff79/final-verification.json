@@ -1,0 +1,14 @@
+{
+  "reviewed_frozen_sha": "ae7ff79397a28436adde2860d82ff5db9a9f0ee9",
+  "observed_live_head": "795cb2e21f3098ff94f7bac7f68b0aa43bc1ab67",
+  "status_after": "?? experiments/multichannel_tiff_regression/dub.selections.json\n?? experiments/multichannel_tiff_regression/multichannel-tiff-regression\n?? experiments/native_tiff_regression/dub.selections.json\n?? experiments/native_tiff_regression/native-tiff-regression\n",
+  "only_unexpected_cases": [
+    "zero-sampleformat-type",
+    "zero-sampleformat-type-and-count",
+    "zero-sampleformat-type-and-count-big-be",
+    "zero-sampleformat-type-big-be"
+  ],
+  "consumer_byte_identical_to_original": true,
+  "compiled_frozen_source_matches_git_object": true,
+  "main_matrix_or_ddox_rerun": false
+}

@@ -1,0 +1,16 @@
+{
+  "frozen_candidate": "caccd095f1d395b4495030fddddda609fbbde2d1",
+  "repository": "/home/alexander/Dokumente/ChatGPT/imageio-0.1.2-readiness",
+  "archive_sha256": "c43eba0941a043f182a04da320205a7a3933e7cb210756d8af017521f0b1b691",
+  "consumer_matches_original": true,
+  "fixtures_byte_identical_to_prior_review": true,
+  "live_head_at_start": "caccd095f1d395b4495030fddddda609fbbde2d1",
+  "status_before": "?? experiments/multichannel_tiff_regression/dub.selections.json\n?? experiments/multichannel_tiff_regression/multichannel-tiff-regression\n?? experiments/native_tiff_regression/dub.selections.json\n?? experiments/native_tiff_regression/native-tiff-regression\n",
+  "fixture_sha256": {
+    "classic-be-u16-c3-multistrip": "07e3a4a061c8f62dc3f32013a61beaf569db6d8742e1f55ed6d83e7abbd86836",
+    "zero-sampleformat-type": "e461018d54ee5413c89d6acd8d3119fc5e8d67e211ef343219ff1a7b64378840",
+    "zero-sampleformat-type-and-count": "bac7b653afead8b0b0713b36923f2bca309d8e906d9e4778ef80715936460d6b",
+    "zero-sampleformat-type-big-be": "48f943c6341ae17db0c26341a99cfdd04669be552bd87129456c35e9fed9be72",
+    "zero-sampleformat-type-and-count-big-be": "ebc619a86d5a43aba40171e8077c7d42eda0219b7ee6f9b459aaa8d040f50d10"
+  }
+}

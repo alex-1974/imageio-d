@@ -23,9 +23,9 @@ notes specialize but must not silently contradict them. Preserve research
 and active branch evidence. Work outside this repository requires an explicit
 request.
 
-**Status: bounded public 0.1.x package; v0.1.1 is already released.**
-The earlier research-only paragraph contradicted the existing published tag and
-README. This branch forward-integrates only that already-published main baseline
-and adds compiler qualification. It does not admit new image semantics or merge
-or publish the separately held 0.1.2 candidate. Broader research still requires
-its own explicit admission and gates.
+**Status: bounded public 0.1.x package.** v0.1.2 is published with a declared
+TIFF, JPEG and PNG subset. Maintain that contract and qualify corrections
+through the workspace release gates. Preserve earlier research notes as
+historical evidence. Broader research requires a separate admission decision
+for each independently useful consumer capability. Release tags are a
+deliberate maintainer decision.

@@ -1,0 +1,68 @@
+[
+  {
+    "name": "classic-be-u16-c3-multistrip",
+    "gdal_exact": true,
+    "samples": 18,
+    "sha256": "07e3a4a061c8f62dc3f32013a61beaf569db6d8742e1f55ed6d83e7abbd86836"
+  },
+  {
+    "name": "big-be-u16-c4-inline-long2",
+    "gdal_exact": true,
+    "samples": 24,
+    "sha256": "8c80cf87283e60d0da61cee7d4bea6a4e2000822d78a149606e9e11904c0aca6"
+  },
+  {
+    "name": "big-le-u8-c2-inline-short2",
+    "gdal_exact": true,
+    "samples": 12,
+    "sha256": "a216642dcc332a21c6f1b5d1605d813cc947d8d75dfedafa25603552b00cfb34"
+  },
+  {
+    "name": "big-be-u16-c3-inline-long8",
+    "gdal_exact": true,
+    "samples": 18,
+    "sha256": "d94202053567478535ab72840ed2d05a3d3d3673572cac0956beb5cc577295ee"
+  },
+  {
+    "name": "classic-le-u16-c3-tile-seam",
+    "gdal_exact": true,
+    "samples": 153,
+    "sha256": "984bd422f9fd1791e03635ca2d38e022dcc1bfb1d97d4cda23d012aa7d4d8a86"
+  },
+  {
+    "name": "big-be-u16-c4-tile-seam",
+    "gdal_exact": true,
+    "samples": 204,
+    "sha256": "6ee6a6a2489ff1291628d91ea05bf4ab9faf752003f4c0b5d2de79fc4f7029a2"
+  },
+  {
+    "name": "classic-le-u16-c3-predictor2",
+    "gdal_exact": true,
+    "samples": 18,
+    "sha256": "6cac8b9ca1d0f5a092c57968e546fc78e687e6f8b747751131fdd5fd24787385"
+  },
+  {
+    "name": "big-be-u16-c3-predictor2",
+    "gdal_exact": true,
+    "samples": 18,
+    "sha256": "c886dddb819236f215bc30e00a482968b4ce45642c138025ec498b351d62ceca"
+  },
+  {
+    "name": "classic-le-i16-c3",
+    "gdal_exact": true,
+    "samples": 18,
+    "sha256": "10da0784aa5cc3e4479ddac95aea653d018703760b9f71fdfcc7ed48ee107343"
+  },
+  {
+    "name": "classic-le-u16-c1-predictor2-control",
+    "gdal_exact": true,
+    "samples": 6,
+    "sha256": "32159ec8b2274650b290be7d7ae5f7fdf61cbe45cbc4cb1b0be3556299f9a4f6"
+  },
+  {
+    "name": "classic-le-i16-c1-control",
+    "gdal_exact": true,
+    "samples": 6,
+    "sha256": "e9394520f8c2562e66c31088c3d8426736bd83bc771f9e6d9bc14d1e42710835"
+  }
+]

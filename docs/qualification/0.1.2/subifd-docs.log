@@ -1,0 +1,71 @@
+    Starting Performing "ddox" build using /home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd for x86_64.
+    Building imageio-d 0.1.2 [library]
+     Pre-gen Running commands for openssl
+    Starting Performing "debug" build using /home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd for x86_64.
+  Up-to-date hyphenate 1.1.4: target for configuration [library] is up to date.
+  Up-to-date libdparse 0.25.0: target for configuration [library] is up to date.
+  Up-to-date stdx-allocator 2.77.5: target for configuration [library] is up to date.
+  Up-to-date vibe-container 1.7.0: target for configuration [library] is up to date.
+  Up-to-date vibe-d:utils 0.10.2: target for configuration [library] is up to date.
+  Up-to-date diet-ng 1.8.4: target for configuration [library] is up to date.
+  Up-to-date during 0.3.0: target for configuration [default] is up to date.
+  Up-to-date taggedalgebraic 1.0.1: target for configuration [library] is up to date.
+  Up-to-date eventcore 0.9.38: target for configuration [epoll] is up to date.
+  Up-to-date vibe-core 2.13.1: target for configuration [epoll] is up to date.
+  Up-to-date vibe-inet:textfilter 1.2.0: target for configuration [library] is up to date.
+  Up-to-date vibe-serialization 1.1.3: target for configuration [library] is up to date.
+  Up-to-date vibe-stream 1.3.0: target for configuration [library] is up to date.
+  Up-to-date vibe-inet 1.2.0: target for configuration [library] is up to date.
+  Up-to-date vibe-inet:crypto 1.2.0: target for configuration [library] is up to date.
+  Up-to-date vibe-stream:tls 1.3.0: target for configuration [openssl] is up to date.
+  Up-to-date vibe-http 1.3.1: target for configuration [library] is up to date.
+  Up-to-date vibe-d:web 0.10.2: target for configuration [library] is up to date.
+  Up-to-date ddox 0.16.24: target for configuration [application] is up to date.
+    Finished To force a rebuild of up-to-date targets, run again with --force
+     Running ../../../.dub/packages/ddox/0.16.24/ddox/ddox filter --min-protection=Protected --only-documented docs.json
+Reading doc file...
+Parsing JSON...
+Filtering modules...
+Writing filtered docs...
+     Pre-gen Running commands for openssl
+    Starting Performing "debug" build using /home/alexander/dlang/dmd-2.111.0/linux/bin64/dmd for x86_64.
+  Up-to-date hyphenate 1.1.4: target for configuration [library] is up to date.
+  Up-to-date libdparse 0.25.0: target for configuration [library] is up to date.
+  Up-to-date stdx-allocator 2.77.5: target for configuration [library] is up to date.
+  Up-to-date vibe-container 1.7.0: target for configuration [library] is up to date.
+  Up-to-date vibe-d:utils 0.10.2: target for configuration [library] is up to date.
+  Up-to-date diet-ng 1.8.4: target for configuration [library] is up to date.
+  Up-to-date during 0.3.0: target for configuration [default] is up to date.
+  Up-to-date taggedalgebraic 1.0.1: target for configuration [library] is up to date.
+  Up-to-date eventcore 0.9.38: target for configuration [epoll] is up to date.
+  Up-to-date vibe-core 2.13.1: target for configuration [epoll] is up to date.
+  Up-to-date vibe-inet:textfilter 1.2.0: target for configuration [library] is up to date.
+  Up-to-date vibe-serialization 1.1.3: target for configuration [library] is up to date.
+  Up-to-date vibe-stream 1.3.0: target for configuration [library] is up to date.
+  Up-to-date vibe-inet 1.2.0: target for configuration [library] is up to date.
+  Up-to-date vibe-inet:crypto 1.2.0: target for configuration [library] is up to date.
+  Up-to-date vibe-stream:tls 1.3.0: target for configuration [openssl] is up to date.
+  Up-to-date vibe-http 1.3.1: target for configuration [library] is up to date.
+  Up-to-date vibe-d:web 0.10.2: target for configuration [library] is up to date.
+  Up-to-date ddox 0.16.24: target for configuration [application] is up to date.
+    Finished To force a rebuild of up-to-date targets, run again with --force
+     Running ../../../.dub/packages/ddox/0.16.24/ddox/ddox generate-html --navigation-type=ModuleTree docs.json docs
+Reading doc file...
+Parsing JSON...
+Parsing docs...
+Finished parsing docs.
+Generating module: imageio.io
+Generating module: imageio.jpeg_io
+Generating module: imageio.png_read
+Generating module: imageio.png_write
+Generating module: imageio.region
+Generating module: imageio.tiff
+Generating module: imageio.tiff_big_write
+Generating module: imageio.tiff_deflate_write
+Generating module: imageio.tiff_jpeg_write
+Generating module: imageio.tiff_lzw_write
+Generating module: imageio.tiff_packbits_write
+Generating module: imageio.tiff_tile_write
+Generating module: imageio.tiff_write
+Generating module: imageio
+imageio-d DDOX documentation passed
