@@ -236,14 +236,13 @@ in `docs/adr/0002-d-idiomatic-api-contract.md`.
 ## Intended consumers and scope
 
 General image-editing software, scientific image editing, and `dunia`
-satellite-image analysis are intended consumers, not available integration
-testbeds today. Editors need both reading and saving; `dunia` needs input,
-while its export needs remain unknown. The bounded TIFF reader work was the
-initial research slice, not the intended format or direction limit. JPEG and
-PNG read/write and TIFF write now have separate DMD/LDC, malformed-input,
-partial-I/O and independent consumer-shaped gates. `dunia` is not yet ready;
-its exact input/output products and workflow must not be inferred. Real
-consumer validation remains open.
+satellite-image analysis are intended consumers. The
+[GeoTIFF/COG handoff gate](docs/research/CONSUMER_VALIDATION.md) uses released
+imagery-d and raster-d, including the Sentinel-2 B02 COG from the Dunia
+requirement. Its georeferenced export is assembled by a consumer adapter
+with GDAL. Dunia's native application integration remains tracked separately.
+JPEG and PNG read/write and TIFF write also have separate DMD/LDC,
+malformed-input, partial-I/O and independent consumer-shaped gates.
 
 `imageio-d` owns encoded formats and technical representation. `raster-d`
 owns storage/views/ROI; `color-d` owns colour mathematics; `imagery-d` owns

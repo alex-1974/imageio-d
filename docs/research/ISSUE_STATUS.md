@@ -1,7 +1,7 @@
 # Open issue implementation status
 
 This document is the local, evidence-backed status of GitHub issues 1–15,
-24 and 25.
+24, 25 and 46.
 It does not close GitHub issues or admit a public package. A checked item has
 an executable probe or a documented implementation in this repository.
 
@@ -32,7 +32,8 @@ does not prove a siting convention.
 | Issue | Status | Evidence / remaining boundary |
 |---|---|---|
 | #24 bounded public writer API | implemented for the bounded TIFF slice | `ImageWriteRequest`, `writeImage`, `writeImageFile`, `ByteSink`, typed result errors, output limits and same-directory atomic publication are public. Classic TIFF supports explicit interleaved UInt8/UInt16 input and technical metadata. PNG/JPEG retain their format-specific writer entry points; a universal representation is not implied. |
-| #25 Sentinel-2 COG window decoding | implemented for the bounded public TIFF path | Public `inspect`, `inspectLevels`, `decodeRegion`, `decodeRegionAtLevel` and `decodeRegionAtBestLevel` support bounded tiled reads, DEFLATE, Predictor 2, native UInt16 output and explicit overview selection. Results expose `levelIndex`, `usedOverview`, `bytesRequested`, `decodedBytes` and `fromNativeBlocks`. HTTP transport remains supplied by `transport-d`; real Dunia integration and an offline pinned Sentinel fixture remain validation work. |
+| #25 Sentinel-2 COG window decoding | verified through released imagery-d for the bounded TIFF path | The #46 probe exercises the Dunia ROI against the remote revision-checked Sentinel-2 B02 object. The published Dunia application still needs its own native UInt16 observation path. |
+| #46 geospatial metadata/export handoff | verified with released imagery-d and raster-d | [Executable handoff and decision](CONSUMER_VALIDATION.md) cover retained UInt16 samples, affine/NoData/CRS facts, range and overview observability, and consumer-owned GeoTIFF export. Native GeoTIFF affine and COG writing have separate admission gates. |
 
 ## Cross-cutting performance research
 
@@ -61,7 +62,7 @@ states, source-colour metadata and malformed geometry descriptors.
 The following are explicitly post-release validation items or outside the
 declared 0.x scope:
 
-- a real external editor or satellite consumer read/process/write path;
+- a deployed external editor or Dunia satellite application read/process/write path;
 - independent second-host/compiler performance evidence;
 - complete production-grade PNG/JPEG/TIFF API admission;
 - full JPEG metadata preservation and all colour/siting variants;

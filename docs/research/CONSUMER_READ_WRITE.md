@@ -8,19 +8,15 @@ The current per-format status is in `CAPABILITY_MATRIX.md`.
 
 ## Availability and evidence levels
 
-`dunia` is not yet ready for integration, and real consumer tests for these
-flows are currently unavailable. The rows below are **target profiles**, not
-observed application behavior or passed consumer tests. Do not invent
-`dunia` files, export needs, usage frequencies or performance budgets.
+The rows below describe target application profiles. The
+[GeoTIFF/COG handoff gate](CONSUMER_VALIDATION.md) exercises released
+imagery-d and raster-d with the Sentinel-2 B02 dataset and an explicit
+application-side export. The deployed Dunia workflow and the editor
+profiles still need their own evidence. The Dunia application owns its
+export requirements, usage frequencies and performance budgets.
 
-Work that can proceed now: independently generated and hashed format fixtures,
-external decode/encode oracles, malformed-input and limit tests, DMD/LDC
-probes, performance baselines, and small standalone **consumer-shaped**
-compile/API sketches. Such probes validate codec and boundary hypotheses but
-do not prove real application usability. Keep the distinction explicit in
-reports and checklists. Real integration is deferred until a consumer is
-available; it remains an unmet public-admission gate rather than a reason to
-stop format research.
+Independent fixtures, external decode/encode oracles and consumer-shaped
+API probes remain separate evidence from real application runs.
 
 ## Reference flows
 

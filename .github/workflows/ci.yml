@@ -74,6 +74,8 @@ jobs:
           compiler: ldc-latest
       - name: Run public GeoTIFF consumer
         run: experiments/public_tiff_consumer/check.sh
+      - name: Verify COG handoff with released imagery-d and raster-d
+        run: experiments/geotiff_handoff/check.sh
 
   research-gates:
     runs-on: ubuntu-latest
