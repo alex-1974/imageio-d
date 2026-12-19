@@ -1,6 +1,86 @@
 # `imagery-d` consumer validation
 
-## Current evidence
+## GeoTIFF/COG handoff
+
+The integration gate uses the released `imagery-d` 0.5.0 I/O facade,
+`raster-d` 0.5.5 and `transport-d` 0.2.3 with the imageio-d checkout under
+test. It calls `openTiffRegion`, `openTiffBestRegion`,
+`materializeUshort` and `writeClassicTiffFile` through the public
+`imagery.io` API. It uses a retained raster lease to sample and crop the
+region after overwriting the decoded buffer and releasing the source handles.
+The compile-time and source-byte-order checks protect the host-order UInt16
+input expected by imagery-d.
+
+```sh
+experiments/geotiff_handoff/check.sh
+experiments/geotiff_handoff/check.sh --sentinel
+```
+
+The CI command creates a deterministic, tiled DEFLATE Predictor-2 COG with
+internal overviews, EPSG:32612 and UInt16 NoData. The second command reads the
+[Sentinel-2 L2A B02 COG from issue #25](https://github.com/alex-1974/imageio-d/issues/25)
+over HTTP at the Dunia window, 256 × 256 at (5400, 5700). It checks the source
+length and ETag before and after the probe. Both commands exercise DMD and
+LDC by default. Local outputs and structured handoff receipts are written
+under the experiment's ignored `.build/` directory.
+
+The probe distinguishes the planned compressed tile bytes from all observed
+transport bytes and requests, including repeated inspection and overview
+selection. It checks full-resolution and overview pixel values against
+GDAL, selected overview and native tile counts, ownership after decode,
+NoData as data and an explicit application count, and failure for an
+out-of-bounds ROI, a truncated source and insufficient materialization
+and write budgets.
+A failed staged write must leave the already-written raster sample data
+available to the verifier.
+
+
+### Recorded Sentinel-2 run
+
+DMD 2.111.0 and LDC 1.42.0 produced the same result against GDAL 3.13.3.
+The source window touched one native tile and selected overview 1 for the
+separate overview read. The observed transport issued 121 ranges and read
+1,704,100 of 117,459,629 bytes, including metadata and overview reads.
+The 252 × 252 GeoTIFF at source pixel origin (5402, 5702) retained UInt16,
+EPSG:32612 and NoData 0. Its little-endian sample SHA-256 was
+`18ca5dca64882e98efedbe7321c6e3ac4e4ad0734386898a02186fd5bbecb431`.
+
+### Export decision
+
+The imagery writer facade emits a bounded native TIFF raster with explicit
+NoData. It hands the GeoKey directory, pixel-is-area declaration, raw scale
+and tiepoint and crop coordinates to the application adapter separately.
+The adapter accepts the north-up projected fixture subset, resolves the
+fixture EPSG identifier and rebases the affine origin for the crop. GDAL
+writes a georeferenced GeoTIFF from that raster and the adapter's transform.
+The verifier reopens the export and checks the CRS, pixel-area convention,
+affine transform, NoData and exact UInt16 samples against the source crop.
+
+Imageio-d owns byte-level TIFF decoding and serialization of the currently
+supported tags. Imagery-d and raster-d own native sample handoff, processing
+and retained storage. The application owns interpretation of CRS and NoData,
+the affine crop adjustment and the export policy. Rotation/skew, multiple
+tiepoints, general CRS serialization, tiled writes and overview creation
+require separate qualification.
+
+Dunia's recorded requirement is native COG **reading**, with writing called
+out as a separate gate. This validation therefore qualifies the COG reader
+handoff and a consumer-owned GeoTIFF export. Native GeoTIFF affine serialization
+and a COG writer remain separate admission decisions under #45 when a
+consumer requires them. The GeoTIFF profile does not imply a COG layout.
+
+### Dunia application boundary
+
+The released imagery-d/raster-d packages and real satellite object provide
+a read–process–write consumer test. The published `dunia-vision-d` repository
+does not expose this native path in an application entry point. The local
+committed OSM-observation research at `a83f4a3` still loads an 8-bit PGM
+raster and samples it through `RasterView!ubyte`. Its native UInt16
+observation, georef/OSM integration and application deployment remain
+tracked in #25. The commands above reproduce the handoff through the released
+imagery/raster libraries without depending on the Dunia research checkout.
+
+## Historical source/cache evidence
 
 The isolated probe in `experiments/api_fit/source/imagery_consumer.d` models
 the accepted `imagery-d` M2 rule that source revision and semantic production
@@ -23,31 +103,7 @@ execution strategies. This validates the consumer architecture and lifetime
 vocabulary, but it does not yet compile imageio-d decoder code into that
 experiment because imageio-d remains research-only.
 
-## Deferred imageio-d consumer smoke test
-
-Real imageio-d consumer tests are not currently possible, and `dunia` is not
-yet ready. When an integration consumer becomes available, place the test at
-the repository boundary where the real `imagery-d` types are available. It
-must materialize one native 8-/16-bit TIFF result and assert:
-
-1. technical channel count and sample width survive;
-2. explicit semantic bindings are preserved;
-3. source revision/provenance survives;
-4. NoData, mask and alpha remain distinct;
-5. a generated source bypasses imageio-d;
-6. retained result lifetime outlives reader/cache disposal.
-
-Until that test exists, the crosswalk remains research evidence rather than a
-public integration contract.
-
-## Broader read/write consumer evidence
-
-This imagery-d handoff is necessary but no longer sufficient for the product
-scope. ADR 0006 and `CONSUMER_READ_WRITE.md` add general image-editing,
-scientific image-editing and `dunia` satellite-analysis flows. At least one
-real read -> imagery processing -> write path must be exercised without
-moving raster storage, colour mathematics or image semantics into imageio-d.
-No such end-to-end write consumer has been demonstrated yet. Until real
-consumers are ready, standalone consumer-shaped sketches and independent
-format oracles may proceed, but they do not close this admission gate.
-
+The source/cache probe above and the GeoTIFF gate cover different contracts.
+Semantic bindings in a real Dunia observation, source revision reuse,
+generated-source bypass and cancellation/cache eviction through the
+application remain application-level validation work.

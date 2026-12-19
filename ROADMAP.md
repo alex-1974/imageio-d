@@ -67,12 +67,11 @@ before its own gate passes. External libraries are oracles, not runtime backends
 
 The three prospective read/write flows (general image editor, scientific image
 editor and `dunia` satellite analysis) are defined in
-`docs/research/CONSUMER_READ_WRITE.md`. Real consumer tests are not currently
-possible; `dunia` is not yet ready. Continue bounded format and API research
-with independent oracles and clearly labeled consumer-shaped probes. Before
-public API admission, exercise an actual read-to-processing-to-write flow
-across the real library boundaries. Do not equate an oracle decoder with a
-production runtime backend or a surrogate probe with real consumer evidence.
+`docs/research/CONSUMER_READ_WRITE.md`. The
+[GeoTIFF/COG handoff gate](docs/research/CONSUMER_VALIDATION.md) exercises the
+released imagery-d and raster-d consumer APIs and an application-owned
+export. It qualifies the tested satellite handoff. The deployed Dunia
+workflow and editor-specific coverage have separate qualification work.
 
 ## M5 — Explicit admission decision
 

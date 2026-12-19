@@ -1,0 +1,8 @@
+name "imageio-geotiff-handoff-consumer"
+targetType "executable"
+sourcePaths "source"
+dependency "imageio-d" path="../.."
+dependency "imagery-d" version="==0.5.0"
+subConfiguration "imagery-d" "default"
+dependency "raster-d" version="==0.5.5"
+dependency "transport-d" version="==0.2.3"
