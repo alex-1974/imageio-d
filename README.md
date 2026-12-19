@@ -21,10 +21,55 @@ BigTIFF, Deflate, PackBits, LZW and baseline JPEG-in-TIFF, plus independent
 JPEG and PNG read/write paths. Unsupported variants remain explicit; no
 implicit colour or CRS semantics are applied.
 
-The current consumer flow is:
+The signature probe and capability query are available from `imageio`:
 
 ```d
-auto detected = detectFormat(source);
+auto detected = probeImageFormat(source);
+if (detected.status == FormatProbeStatus.recognized)
+{
+    auto reading = formatCapabilities(detected.format, ImageIODirection.read);
+    auto writing = formatCapabilities(detected.format, ImageIODirection.write);
+    // Inspect the direction-specific profiles before selecting a codec.
+}
+```
+
+The probe identifies classic TIFF, BigTIFF, JPEG and PNG from at most
+16 bytes. It distinguishes unknown signatures, truncated prefixes, malformed
+fixed-header fields, transport failures and recognized containers with no
+codec for the requested direction. A signature identifies the container.
+Use the format-specific reader or inspector to validate its contents.
+
+| Container | Read access and variants | Write variants |
+|---|---|---|
+| Classic TIFF | Range reads of chunky UInt8/UInt16 strips and tiles. | Little-endian uncompressed chunky UInt8/UInt16 strips. |
+| BigTIFF | Range reads of chunky UInt8/UInt16 strips and tiles. | Little-endian uncompressed strips and uncompressed, Deflate, PackBits, LZW or baseline JPEG tiles. |
+| JPEG | Byte slice, baseline 8-bit gray or three components. Component-plane ROI uses an entropy scan or a restart index over the encoded slice. | Baseline 8-bit gray or RGB input to a byte sink, with 4:4:4, 4:2:2 or 4:2:0 sampling. |
+| PNG | Byte slice, non-interlaced image decode. Gray at 1/2/4/8/16 bits, palette indices at 1/2/4/8 bits and RGB or alpha layouts at 8/16 bits. | Non-interlaced layouts at the same bit depths, written to a byte sink. |
+
+Both TIFF readers cover uncompressed blocks, Deflate, PackBits, LZW and the
+bounded baseline JPEG paths. JPEG-in-TIFF is limited to UInt8 gray or
+three-component 4:4:4 blocks. TIFF inspection reports selected raw GeoTIFF
+tags and SubIFD presence. TIFF strip writers can encode selected GeoKeys
+and GDAL NoData tags, subject to the writer's bounds. The PNG reader reports
+`tEXt` ranges and decodes palette indices. Its writer accepts an explicit
+palette and text. JPEG exposes selected component signals and opaque
+EXIF/ICC payloads, with explicit policy for EXIF/ICC writes.
+
+Use `supports` to check a variant. For example, JPEG progressive and PNG
+Adam7 return false. Capability descriptors show the applicable default
+pixel/input limits and availability of an output byte-budget option.
+A zero limit means there is no common default for the reported paths.
+All four containers in the current package have at least one path in each
+direction.
+
+Existing TIFF callers can keep using `imageio.tiff.detectFormat`, which
+reports classic TIFF and BigTIFF as `ImageFormat.tiff`. The neutral probe
+reports them separately. `ImageFormat` is re-exported by `imageio.tiff`;
+exhaustive switches on it should account for the added enum values.
+
+The TIFF window-read flow is:
+
+```d
 auto levels = inspectLevels(source);
 auto level = selectLevel(levels.levels, width, height);
 auto plan = planRegion(source, x, y, width, height);

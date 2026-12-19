@@ -4,6 +4,9 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- add bounded signature probing and direction-specific capability discovery
+  for classic TIFF, BigTIFF, JPEG and PNG;
+
 - isolate concurrent file writers with exclusive staging files and report
   write, close and rename failures before publishing output;
 - require transport-d v0.2.3 for Windows file I/O.
