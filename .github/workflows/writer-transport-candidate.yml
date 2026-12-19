@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: alex-1974/transport-d
-          ref: 7b99e8aaa1892ced79b39e970170aecda20e0412
+          ref: f3a7ab1d7b72a568f06c78edeb9d316e8ad456c7
           path: .transport-candidate
           persist-credentials: false
       - uses: dlang-community/setup-dlang@v2
