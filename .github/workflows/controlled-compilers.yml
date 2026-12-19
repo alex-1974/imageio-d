@@ -1,0 +1,28 @@
+name: Controlled compiler qualification
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controlled:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [dmd-2.111.0, dmd-2.112.1, dmd-2.113.0, ldc-1.41.0, ldc-1.42.0, ldc-1.43.0]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ${{ matrix.compiler }}
+          dub: 1.40.0
+      - run: sudo apt-get update && sudo apt-get install -y gdal-bin
+      - name: Record actual toolchain and published dependency graph
+        run: |
+          "$DC" --version
+          dub --version
+          dub describe --compiler="$DC"
+      - name: Test release and independent multi-component TIFF consumer
+        run: DUB=dub bash tools/test-compiler-matrix.sh "$DC"

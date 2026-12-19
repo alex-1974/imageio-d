@@ -23,7 +23,10 @@ notes specialize but must not silently contradict them. Preserve research
 and active branch evidence. Work outside this repository requires an explicit
 request.
 
-**Status: Research repository only.** There is intentionally no public DUB
-package, production source tree, release tag or supported API yet.
-Research is not implementation admission. Only promote a concrete, tested,
-independently useful consumer capability after the relevant workspace gates.
+**Status: bounded public package since the 0.1.x releases.** The README and
+released format contracts define the admitted subset. Earlier research notes
+remain historical evidence; they do not erase the existing public package.
+Maintenance of that admitted subset is allowed under its qualification gates.
+Research outside it is not implementation admission: only promote a concrete,
+tested, independently useful consumer capability after the relevant workspace
+gates. Release-tag creation remains a deliberate maintainer decision.

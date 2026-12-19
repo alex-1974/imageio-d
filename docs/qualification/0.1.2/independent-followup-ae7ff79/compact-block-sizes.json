@@ -1,0 +1,68 @@
+[
+  {
+    "name": "compact-le-strip-wrap",
+    "encoded_block_bytes": [
+      32,
+      24
+    ],
+    "decoded_block_bytes": [
+      228,
+      114
+    ]
+  },
+  {
+    "name": "compact-big-be-strip-wrap",
+    "encoded_block_bytes": [
+      36,
+      26
+    ],
+    "decoded_block_bytes": [
+      304,
+      152
+    ]
+  },
+  {
+    "name": "compact-le-tile-seam",
+    "encoded_block_bytes": [
+      281,
+      62
+    ],
+    "decoded_block_bytes": [
+      1536,
+      1536
+    ]
+  },
+  {
+    "name": "compact-big-be-tile-seam-wrap",
+    "encoded_block_bytes": [
+      59,
+      72
+    ],
+    "decoded_block_bytes": [
+      2048,
+      2048
+    ]
+  },
+  {
+    "name": "compact-le-strip-no-predictor",
+    "encoded_block_bytes": [
+      45,
+      29
+    ],
+    "decoded_block_bytes": [
+      228,
+      114
+    ]
+  },
+  {
+    "name": "compact-be-u8-strip",
+    "encoded_block_bytes": [
+      24,
+      19
+    ],
+    "decoded_block_bytes": [
+      114,
+      57
+    ]
+  }
+]

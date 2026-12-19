@@ -1,0 +1,1751 @@
+[
+  {
+    "name": "classic-be-u16-c3-multistrip",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 36,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 36,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 36,
+        "row_stride": 18,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 36,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 24,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 24,
+        "row_stride": 12,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 18,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          2,
+          1
+        ],
+        "plan_bytes": 6,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 6,
+        "row_stride": 6,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      }
+    ]
+  },
+  {
+    "name": "big-be-u16-c4-inline-long2",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 48,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 48,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 48,
+        "row_stride": 24,
+        "sample_stride": 8,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 48,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 32,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 32,
+        "row_stride": 16,
+        "sample_stride": 8,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 24,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          2,
+          1
+        ],
+        "plan_bytes": 8,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 8,
+        "row_stride": 8,
+        "sample_stride": 8,
+        "source_bits": 16,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      }
+    ]
+  },
+  {
+    "name": "big-le-u8-c2-inline-short2",
+    "inspect_ok": true,
+    "bits": 8,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 12,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 12,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 12,
+        "row_stride": 6,
+        "sample_stride": 2,
+        "source_bits": 8,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 12,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 8,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 8,
+        "row_stride": 4,
+        "sample_stride": 2,
+        "source_bits": 8,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 6,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          2,
+          1
+        ],
+        "plan_bytes": 2,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 2,
+        "row_stride": 2,
+        "sample_stride": 2,
+        "source_bits": 8,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      }
+    ]
+  },
+  {
+    "name": "big-be-u16-c3-inline-long8",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 36,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 36,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 36,
+        "row_stride": 18,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 36,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 24,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 24,
+        "row_stride": 12,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 36,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          2,
+          1
+        ],
+        "plan_bytes": 6,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 6,
+        "row_stride": 6,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      }
+    ]
+  },
+  {
+    "name": "classic-le-u16-c3-tile-seam",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 3072,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 306,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 306,
+        "row_stride": 102,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          17,
+          3
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 1536,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 36,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 36,
+        "row_stride": 12,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          3
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 1536,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          16,
+          2
+        ],
+        "plan_bytes": 6,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 6,
+        "row_stride": 6,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          16,
+          2,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 3072,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          15,
+          1
+        ],
+        "plan_bytes": 24,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 24,
+        "row_stride": 12,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          15,
+          1,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      }
+    ]
+  },
+  {
+    "name": "big-be-u16-c4-tile-seam",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 4096,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 408,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 408,
+        "row_stride": 136,
+        "sample_stride": 8,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          17,
+          3
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 2048,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 48,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 48,
+        "row_stride": 16,
+        "sample_stride": 8,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          3
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 2048,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          16,
+          2
+        ],
+        "plan_bytes": 8,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 8,
+        "row_stride": 8,
+        "sample_stride": 8,
+        "source_bits": 16,
+        "xywh": [
+          16,
+          2,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 4096,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          15,
+          1
+        ],
+        "plan_bytes": 32,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 32,
+        "row_stride": 16,
+        "sample_stride": 8,
+        "source_bits": 16,
+        "xywh": [
+          15,
+          1,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      }
+    ]
+  },
+  {
+    "name": "classic-le-u16-c3-predictor2",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 58,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 36,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 36,
+        "row_stride": 18,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "exact_unsigned_bits": false,
+        "layout_ok": true,
+        "size_ok": true,
+        "first_mismatch": {
+          "index": 3,
+          "expected": 256,
+          "actual": 0
+        }
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 58,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 24,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 24,
+        "row_stride": 12,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": false,
+        "layout_ok": true,
+        "size_ok": true,
+        "first_mismatch": {
+          "index": 0,
+          "expected": 256,
+          "actual": 0
+        }
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 29,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          2,
+          1
+        ],
+        "plan_bytes": 6,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 6,
+        "row_stride": 6,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      }
+    ]
+  },
+  {
+    "name": "big-be-u16-c3-predictor2",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 58,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 36,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 36,
+        "row_stride": 18,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "exact_unsigned_bits": false,
+        "layout_ok": true,
+        "size_ok": true,
+        "first_mismatch": {
+          "index": 3,
+          "expected": 256,
+          "actual": 0
+        }
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 58,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 24,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 24,
+        "row_stride": 12,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": false,
+        "layout_ok": true,
+        "size_ok": true,
+        "first_mismatch": {
+          "index": 0,
+          "expected": 256,
+          "actual": 0
+        }
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 29,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          2,
+          1
+        ],
+        "plan_bytes": 6,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 6,
+        "row_stride": 6,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      }
+    ]
+  },
+  {
+    "name": "classic-le-i16-c3",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 36,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 36,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 36,
+        "row_stride": 18,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true,
+        "signed_misclassified": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 36,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 24,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 24,
+        "row_stride": 12,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true,
+        "signed_misclassified": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 18,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          2,
+          1
+        ],
+        "plan_bytes": 6,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 6,
+        "row_stride": 6,
+        "sample_stride": 6,
+        "source_bits": 16,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true,
+        "signed_misclassified": true
+      }
+    ]
+  },
+  {
+    "name": "classic-le-u16-c1-predictor2-control",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 34,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 12,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 12,
+        "row_stride": 6,
+        "sample_stride": 2,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "exact_unsigned_bits": false,
+        "layout_ok": true,
+        "size_ok": true,
+        "first_mismatch": {
+          "index": 1,
+          "expected": 256,
+          "actual": 0
+        }
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 34,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 8,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 8,
+        "row_stride": 4,
+        "sample_stride": 2,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": false,
+        "layout_ok": true,
+        "size_ok": true,
+        "first_mismatch": {
+          "index": 0,
+          "expected": 256,
+          "actual": 0
+        }
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 17,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          2,
+          1
+        ],
+        "plan_bytes": 2,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 2,
+        "row_stride": 2,
+        "sample_stride": 2,
+        "source_bits": 16,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true
+      }
+    ]
+  },
+  {
+    "name": "classic-le-i16-c1-control",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 12,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 12,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 12,
+        "row_stride": 6,
+        "sample_stride": 2,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true,
+        "signed_misclassified": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 12,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          1,
+          0
+        ],
+        "plan_bytes": 8,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 8,
+        "row_stride": 4,
+        "sample_stride": 2,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true,
+        "signed_misclassified": true
+      },
+      {
+        "decode_error": "none",
+        "decoded_ok": true,
+        "encoded_bytes": 6,
+        "format": "u16",
+        "layout": "interleaved",
+        "origin": [
+          2,
+          1
+        ],
+        "plan_bytes": 2,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 2,
+        "row_stride": 2,
+        "sample_stride": 2,
+        "source_bits": 16,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "exact_unsigned_bits": true,
+        "layout_ok": true,
+        "size_ok": true,
+        "signed_misclassified": true
+      }
+    ]
+  },
+  {
+    "name": "mixed-depths",
+    "inspect_ok": true,
+    "bits": 0,
+    "windows": [
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 18,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "name": "wrong-depth-count",
+    "inspect_ok": true,
+    "bits": 0,
+    "windows": [
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 18,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "name": "wrong-depth-type",
+    "inspect_ok": true,
+    "bits": 0,
+    "windows": [
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 18,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "name": "truncated-external-depths",
+    "inspect_ok": false,
+    "bits": 0,
+    "windows": [
+      {
+        "decode_error": "sourceFailure",
+        "decoded_ok": false,
+        "encoded_bytes": 0,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "sourceFailure",
+        "plan_ok": false,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ]
+      },
+      {
+        "decode_error": "sourceFailure",
+        "decoded_ok": false,
+        "encoded_bytes": 0,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "sourceFailure",
+        "plan_ok": false,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "decode_error": "sourceFailure",
+        "decoded_ok": false,
+        "encoded_bytes": 0,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "sourceFailure",
+        "plan_ok": false,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "name": "zero-depth",
+    "inspect_ok": true,
+    "bits": 0,
+    "windows": [
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 18,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "name": "unsupported-depth",
+    "inspect_ok": false,
+    "bits": 0,
+    "windows": [
+      {
+        "decode_error": "sourceFailure",
+        "decoded_ok": false,
+        "encoded_bytes": 0,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "sourceFailure",
+        "plan_ok": false,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ]
+      },
+      {
+        "decode_error": "sourceFailure",
+        "decoded_ok": false,
+        "encoded_bytes": 0,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "sourceFailure",
+        "plan_ok": false,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "decode_error": "sourceFailure",
+        "decoded_ok": false,
+        "encoded_bytes": 0,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "sourceFailure",
+        "plan_ok": false,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "name": "planar-rejected",
+    "inspect_ok": true,
+    "bits": 16,
+    "windows": [
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 36,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 36,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 16,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 24,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 24,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 16,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 18,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 6,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 6,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 16,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  {
+    "name": "huge-depth-count",
+    "inspect_ok": true,
+    "bits": 0,
+    "windows": [
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          0,
+          0,
+          3,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 36,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          1,
+          0,
+          2,
+          2
+        ]
+      },
+      {
+        "decode_error": "unsupportedLayout",
+        "decoded_ok": false,
+        "encoded_bytes": 18,
+        "format": "u8",
+        "layout": "interleaved",
+        "origin": [
+          0,
+          0
+        ],
+        "plan_bytes": 0,
+        "plan_error": "none",
+        "plan_ok": true,
+        "plane_stride": 0,
+        "reported_bytes": 0,
+        "row_stride": 0,
+        "sample_stride": 0,
+        "source_bits": 0,
+        "xywh": [
+          2,
+          1,
+          1,
+          1
+        ]
+      }
+    ]
+  }
+]

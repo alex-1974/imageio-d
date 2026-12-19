@@ -1,5 +1,11 @@
 # Roadmap — research and admission gates
 
+Current status: the bounded TIFF/PNG/JPEG public package was released on the
+0.1.x line. The roadmap below preserves the original admission plan, not a
+claim that the public package does not exist. Current maintenance follows the
+released supported subsets; broader formats and actual Dunia deployment retain
+their separate gates. See README and CHANGELOG for package scope.
+
 ## M0 — Scope and product hypothesis (CURRENT)
 
 - Pure-D implementation is the intended direction from the first production

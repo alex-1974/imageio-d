@@ -1,0 +1,86 @@
+[
+  {
+    "label": "dmd-floor",
+    "compiler": "dmd-2.111.0",
+    "revision": "candidate",
+    "build_command": [
+      "dmd-2.111.0",
+      "-i",
+      "-O",
+      "-g",
+      "-of=/tmp/imageio-012-independent-review-followup-ae7ff79/consumer-dmd-floor",
+      "-od=/tmp/imageio-012-independent-review-followup-ae7ff79/obj-dmd-floor",
+      "-I/tmp/imageio-012-independent-review-followup-ae7ff79/candidate/source",
+      "-I/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source",
+      "-I/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source",
+      "-I/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source",
+      "-I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source",
+      "/tmp/imageio-012-independent-review-followup-ae7ff79/consumer.d"
+    ],
+    "flags": "-i -O -g; assertions/bounds enabled",
+    "completed": true
+  },
+  {
+    "label": "dmd-latest",
+    "compiler": "dmd-2.113.0",
+    "revision": "candidate",
+    "build_command": [
+      "dmd-2.113.0",
+      "-i",
+      "-O",
+      "-g",
+      "-of=/tmp/imageio-012-independent-review-followup-ae7ff79/consumer-dmd-latest",
+      "-od=/tmp/imageio-012-independent-review-followup-ae7ff79/obj-dmd-latest",
+      "-I/tmp/imageio-012-independent-review-followup-ae7ff79/candidate/source",
+      "-I/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source",
+      "-I/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source",
+      "-I/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source",
+      "-I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source",
+      "/tmp/imageio-012-independent-review-followup-ae7ff79/consumer.d"
+    ],
+    "flags": "-i -O -g; assertions/bounds enabled",
+    "completed": true
+  },
+  {
+    "label": "ldc-floor",
+    "compiler": "ldc-1.41.0",
+    "revision": "candidate",
+    "build_command": [
+      "ldc-1.41.0",
+      "-i",
+      "-O",
+      "-g",
+      "-of=/tmp/imageio-012-independent-review-followup-ae7ff79/consumer-ldc-floor",
+      "-od=/tmp/imageio-012-independent-review-followup-ae7ff79/obj-ldc-floor",
+      "-I/tmp/imageio-012-independent-review-followup-ae7ff79/candidate/source",
+      "-I/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source",
+      "-I/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source",
+      "-I/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source",
+      "-I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source",
+      "/tmp/imageio-012-independent-review-followup-ae7ff79/consumer.d"
+    ],
+    "flags": "-i -O -g; assertions/bounds enabled",
+    "completed": true
+  },
+  {
+    "label": "ldc-latest",
+    "compiler": "ldc-1.43.0",
+    "revision": "candidate",
+    "build_command": [
+      "ldc-1.43.0",
+      "-i",
+      "-O",
+      "-g",
+      "-of=/tmp/imageio-012-independent-review-followup-ae7ff79/consumer-ldc-latest",
+      "-od=/tmp/imageio-012-independent-review-followup-ae7ff79/obj-ldc-latest",
+      "-I/tmp/imageio-012-independent-review-followup-ae7ff79/candidate/source",
+      "-I/home/alexander/.dub/packages/compression-d/0.3.0/compression-d/source",
+      "-I/home/alexander/.dub/packages/transport-d/0.2.1/transport-d/source",
+      "-I/home/alexander/.dub/packages/containers-d/0.3.1/containers-d/source",
+      "-I/home/alexander/.dub/packages/error-d/0.4.2/error-d/source",
+      "/tmp/imageio-012-independent-review-followup-ae7ff79/consumer.d"
+    ],
+    "flags": "-i -O -g; assertions/bounds enabled",
+    "completed": true
+  }
+]

@@ -2,6 +2,11 @@
 
 This is an evidence backlog, not an accepted design.
 
+The original admission questions below are historical research context. The
+bounded 0.1.x package is now public; its released subset is defined in README
+and format contracts. That admission does not automatically admit every
+research capability or prove an actual Dunia application deployment.
+
 ## Product hypothesis
 
 `imageio-d` is intended to be a Pure-D library from the beginning. Existing
