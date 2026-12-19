@@ -4,6 +4,6 @@
 		"containers-d": "0.3.1",
 		"compression-d": "0.3.0",
 		"error-d": "0.4.2",
-		"transport-d": "0.2.1"
+		"transport-d": "0.2.3"
 	}
 }
