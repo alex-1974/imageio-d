@@ -34,6 +34,17 @@ and write budgets.
 A failed staged write must leave the already-written raster sample data
 available to the verifier.
 
+
+### Recorded Sentinel-2 run
+
+DMD 2.111.0 and LDC 1.42.0 produced the same result against GDAL 3.13.3.
+The source window touched one native tile and selected overview 1 for the
+separate overview read. The observed transport issued 121 ranges and read
+1,704,100 of 117,459,629 bytes, including metadata and overview reads.
+The 252 × 252 GeoTIFF at source pixel origin (5402, 5702) retained UInt16,
+EPSG:32612 and NoData 0. Its little-endian sample SHA-256 was
+`18ca5dca64882e98efedbe7321c6e3ac4e4ad0734386898a02186fd5bbecb431`.
+
 ### Export decision
 
 The imagery writer facade emits a bounded native TIFF raster with explicit
