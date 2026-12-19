@@ -4,6 +4,11 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- describe native sample packing, byte order, alpha and storage provenance;
+- add bounded metadata catalogs and explicit payload copy, drop and reject;
+- preserve inline and out-of-line TIFF technical metadata at the correct
+  classic TIFF or BigTIFF value-field width;
+
 - add bounded signature probing and direction-specific capability discovery
   for classic TIFF, BigTIFF, JPEG and PNG;
 

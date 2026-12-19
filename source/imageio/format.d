@@ -68,7 +68,8 @@ enum FormatPixelLayout : ubyte { interleaved, planar, packedGray, paletteIndices
 enum FormatMetadata : ubyte
 {
     tiffTags, geoKeyDirectory, geoAffineTags, noDataAscii, subIfdPresence,
-    exif, icc, jpegComponentSignal, pngPalette, pngText
+    exif, icc, jpegComponentSignal, pngPalette, pngText,
+    iptc, xmp, opaqueMetadata, alphaSignal, cfaSignal
 }
 
 /// Encoded input or output access used by the codec.
@@ -136,7 +137,8 @@ package immutable ubyte[8] pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 
 private immutable FormatCapabilities tiffRead = FormatCapabilities(
     tiffReadProfiles, [L.interleaved], [8, 16],
-    [M.tiffTags, M.geoKeyDirectory, M.geoAffineTags, M.noDataAscii, M.subIfdPresence],
+    [M.tiffTags, M.geoKeyDirectory, M.geoAffineTags, M.noDataAscii, M.subIfdPresence,
+        M.iptc, M.xmp, M.icc, M.opaqueMetadata, M.alphaSignal, M.cfaSignal],
     FormatByteAccess.rangedSource, FormatRegionAccess.tiffBlocks);
 
 private immutable FormatCapabilities tiffWrite = FormatCapabilities(
@@ -148,7 +150,8 @@ private immutable FormatCapabilities bigTiffWrite = FormatCapabilities(
     FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
 
 private immutable FormatCapabilities jpegRead = FormatCapabilities(
-    jpegProfiles, [L.interleaved, L.planar], [8], [M.exif, M.icc, M.jpegComponentSignal],
+    jpegProfiles, [L.interleaved, L.planar], [8],
+    [M.exif, M.icc, M.jpegComponentSignal, M.iptc, M.xmp, M.opaqueMetadata],
     FormatByteAccess.inputSlice, FormatRegionAccess.jpegSequential,
     JpegLimits.init.maxPixels, JpegLimits.init.maxFileBytes);
 
@@ -158,7 +161,8 @@ private immutable FormatCapabilities jpegWrite = FormatCapabilities(
 
 private immutable FormatCapabilities pngRead = FormatCapabilities(
     pngProfiles, [L.interleaved, L.packedGray, L.paletteIndices], [1, 2, 4, 8, 16],
-    [M.pngText], FormatByteAccess.inputSlice, FormatRegionAccess.none,
+    [M.pngText, M.pngPalette, M.exif, M.icc, M.xmp, M.iptc, M.opaqueMetadata, M.alphaSignal],
+    FormatByteAccess.inputSlice, FormatRegionAccess.none,
     pngDefaultMaximumPixels);
 
 private immutable FormatCapabilities pngWrite = FormatCapabilities(

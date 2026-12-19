@@ -40,6 +40,14 @@ void main()
     auto bigTiff = writeBigTiff(bigTiffSink, TiffWriteInfo(1, 1, 3, 1), pixel[], 3);
     assert(bigTiff.complete);
 
+    MetadataEntry[8] entries;
+    auto inventory = inspectImageMetadata(ImageFormat.png, sink.data, entries[]);
+    assert(inventory.complete);
+    assert(inventory.fieldState(entries[], MetadataKind.text) == MetadataState.absent);
+    auto representation = inspectPngRepresentation(sink.data);
+    assert(representation.error == ImageReadError.none);
+    assert(representation.representation.samples.bitDepth == 8);
+
     assert(probeImageFormat(new MemorySource(sink.data)).format == ImageFormat.png);
     assert(probeImageFormat(new MemorySource(jpegSink.data)).format == ImageFormat.jpeg);
     assert(probeImageFormat(new MemorySource(tiffSink.data)).format == ImageFormat.tiff);

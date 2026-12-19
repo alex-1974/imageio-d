@@ -74,16 +74,20 @@ TiffWriteRequirements tiffWriteRequirements(TiffWriteInfo info,
     const bitsBytes = info.channels > 2 ? info.channels * 2U : 0U;
     const stripOffsetsOffset = ifdEnd + bitsBytes;
     const stripCountsOffset = stripOffsetsOffset + stripCount * 4;
-    const noDataOffset = metadata.noDataAscii.length != 0
-        ? stripCountsOffset + stripCount * 4 : 0;
-    const geoKeyOffset = noDataOffset != 0
-        ? noDataOffset + metadata.noDataAscii.length + 1
-        : metadata.geoKeyDirectory.length != 0
-            ? stripCountsOffset + stripCount * 4 : 0;
-    const metadataBytes = (metadata.noDataAscii.length != 0
-        ? metadata.noDataAscii.length + 1 : 0)
-        + (metadata.geoKeyDirectory.length * 2);
-    const pixelOffset = stripCountsOffset + stripCount * 4 + metadataBytes;
+    const metadataStart = stripCountsOffset + stripCount * 4;
+    const noDataLength = metadata.noDataAscii.length == 0 ? 0
+        : metadata.noDataAscii.length + 1;
+    const geoKeyLength = metadata.geoKeyDirectory.length * 2;
+    const externalNoData = noDataLength > 4 ? noDataLength : 0;
+    const externalGeoKeys = geoKeyLength > 4 ? geoKeyLength : 0;
+    // The value field ends just before the next entry or the next-IFD pointer.
+    const lastValueField = ifdEnd - 8;
+    const noDataOffset = noDataLength == 0 ? 0
+        : externalNoData != 0 ? metadataStart : lastValueField;
+    const geoKeyOffset = geoKeyLength == 0 ? 0
+        : externalGeoKeys != 0 ? metadataStart + externalNoData
+        : lastValueField - (noDataLength != 0 ? 12 : 0);
+    const pixelOffset = metadataStart + externalNoData + externalGeoKeys;
     const pixelTotal = cast(size_t)info.height * rowBytes;
     if (pixelOffset > size_t.max - pixelTotal
         || pixelOffset + pixelTotal > uint.max)
@@ -133,10 +137,10 @@ private void encodeClassicTiff(TiffWriteInfo info, TiffWriteMetadata metadata,
         entry(output, p, 338, 3, 1, 2);
     if (metadata.geoKeyDirectory.length != 0)
         entry(output, p, 34735, 3, cast(uint)metadata.geoKeyDirectory.length,
-            cast(uint)req.geoKeyOffset);
+            metadata.geoKeyDirectory.length > 2 ? cast(uint)req.geoKeyOffset : 0);
     if (metadata.noDataAscii.length != 0)
         entry(output, p, 42113, 2, cast(uint)(metadata.noDataAscii.length + 1),
-            cast(uint)req.noDataOffset);
+            metadata.noDataAscii.length > 3 ? cast(uint)req.noDataOffset : 0);
     put32(output, p, 0);
     foreach (uint strip; 0 .. req.stripCount)
     {

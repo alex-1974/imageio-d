@@ -14,7 +14,9 @@ import imageio.region : ImageRegion, ImageRegionInfo, ImagePlane, ImagePlaneInfo
     PixelLayout, SampleFormat, ComponentRole, SourceModel, MetadataState,
     SampleSignedness, SourceColorMetadata, ColorMatrix, ColorRange,
     TransferFunction, ColorPrimaries, ByteOrder,
-    Rational, unknownPhaseSampling, sampleCenter;
+    Rational, unknownPhaseSampling, sampleCenter, ImageRepresentation,
+    SampleRepresentation, SampleNumericType, SamplePacking, PixelStorage,
+    AlphaInfo, AlphaSignal;
 import compression.deflate : InflateWorkspace;
 import compression.zlib : inflateZlib;
 import compression.packbits : decodePackBits;
@@ -67,6 +69,7 @@ private struct TiffTagReference
     ulong valueOffset;
 }
 
+/** Technical tags and sample declarations from one TIFF directory. */
 struct TiffImageInfo
 {
     TiffHeader header;
@@ -130,6 +133,11 @@ struct TiffImageInfo
      */
     ulong subIfdCount;
     ulong nextIfdOffset;
+    ImageRepresentation representation; /// Native source sample declarations.
+    private TiffTagReference extraSamples;
+    private size_t extraSampleTags;
+    private bool paletteTag;
+    private bool cfaTag;
 
     /** Look up a SHORT GeoKey value from GeoKeyDirectoryTag.
 
@@ -341,8 +349,9 @@ TiffDecodeResult decodeJpegPlanes(scope const(ubyte)[] encoded)
             frame.vertical[c],
             unknownPhaseSampling(maxH / frame.horizontal[c],
                 maxV / frame.vertical[c]), role);
+        planeInfo.samples = jpegPlaneRepresentation.samples;
         planes[c] = ImagePlane(planeInfo, planeWidth, planeHeight, 0, 0,
-            planeWidth, bytes);
+            planeWidth, bytes, Rational.init, Rational.init, PixelStorage.owned);
         destinations[c] = MutablePlane(planes[c].data, planeWidth);
     }
     auto decoded = decodeJpegPlanes(encoded[], destinations[]);
@@ -358,8 +367,9 @@ TiffDecodeResult decodeJpegPlanes(scope const(ubyte)[] encoded)
             : SourceModel.unknown);
     info.colorMetadata = mapJpegColorMetadata(colorMetadata.color);
     info.sourceModel = info.colorMetadata.model;
+    info.representation = jpegPlaneRepresentation;
     return TiffDecodeResult(TiffDecodeError.none,
-        ImageRegion(info, 0, 0, null, planes));
+        ImageRegion(info, 0, 0, null, planes, PixelStorage.owned));
 }
 
 /** Decode a JPEG ROI through the bounded fallback path.
@@ -411,10 +421,11 @@ TiffDecodeResult decodeJpegRegion(scope const(ubyte)[] encoded,
         auto info = ImagePlaneInfo(frame.ids[c], frame.horizontal[c],
             frame.vertical[c], unknownPhaseSampling(
                 maxH / frame.horizontal[c], maxV / frame.vertical[c]), role);
+        info.samples = jpegPlaneRepresentation.samples;
         planes[c] = ImagePlane(info, planeWidth, planeHeight,
             planeX, planeY, planeWidth, bytes,
             Rational(cast(long)(x % h), h),
-            Rational(cast(long)(y % v), v));
+            Rational(cast(long)(y % v), v), PixelStorage.owned);
         destinations[c] = MutablePlane(bytes, planeWidth);
     }
 
@@ -442,8 +453,9 @@ TiffDecodeResult decodeJpegRegion(scope const(ubyte)[] encoded,
         SampleFormat.u8, PixelLayout.planar, 0, 0, 0, model);
     regionInfo.colorMetadata = mapJpegColorMetadata(colorMetadata.color);
     regionInfo.sourceModel = regionInfo.colorMetadata.model;
+    regionInfo.representation = jpegPlaneRepresentation;
     return TiffDecodeResult(TiffDecodeError.none,
-        ImageRegion(regionInfo, x, y, null, planes));
+        ImageRegion(regionInfo, x, y, null, planes, PixelStorage.owned));
 }
 
 /**
@@ -578,6 +590,9 @@ private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
                 if (!info.hasSubIfds) info.subIfdCount = elements;
                 info.hasSubIfds = true;
                 break;
+            case 320: info.paletteTag = true; break;
+            case 33421, 33422: info.cfaTag = true; break;
+            case 338: info.extraSamples = reference; ++info.extraSampleTags; break;
             case 339: info.sampleFormatValues = reference; ++info.sampleFormatTags; break;
             case 322: info.tileWidth = scalar; break;
             case 323: info.tileLength = scalar; break;
@@ -607,7 +622,7 @@ private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
         info.header.littleEndian);
     if (info.width == 0 || info.height == 0 || info.samplesPerPixel == 0)
         return TiffInspectionResult(TiffInspectionError.invalidMagic);
-    if (!populateComponentBits(source, info) || !populateUnsignedSamples(source, info))
+    if (!populateComponentBits(source, info) || !populateRepresentation(source, info))
         return TiffInspectionResult(TiffInspectionError.truncated);
     if (info.bitsPerSample != 0 && info.bitsPerSample != 8
         && info.bitsPerSample != 16 && info.bitsPerSample != 32)
@@ -662,6 +677,9 @@ private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
                 if (!info.hasSubIfds) info.subIfdCount = elements;
                 info.hasSubIfds = true;
                 break;
+            case 320: info.paletteTag = true; break;
+            case 33421, 33422: info.cfaTag = true; break;
+            case 338: info.extraSamples = reference; ++info.extraSampleTags; break;
             case 339: info.sampleFormatValues = reference; ++info.sampleFormatTags; break;
             case 322: info.tileWidth = cast(uint) scalar; break;
             case 323: info.tileLength = cast(uint) scalar; break;
@@ -682,7 +700,7 @@ private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
     info.nextIfdOffset = read64(ifd[nextPosition .. nextPosition + 8], header.littleEndian);
     if (info.width == 0 || info.height == 0 || info.samplesPerPixel == 0)
         return TiffInspectionResult(TiffInspectionError.invalidMagic);
-    if (!populateComponentBits(source, info) || !populateUnsignedSamples(source, info))
+    if (!populateComponentBits(source, info) || !populateRepresentation(source, info))
         return TiffInspectionResult(TiffInspectionError.truncated);
     if (info.bitsPerSample != 0 && info.bitsPerSample != 8
         && info.bitsPerSample != 16 && info.bitsPerSample != 32)
@@ -830,7 +848,7 @@ private TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
         return TiffDecodeResult(TiffDecodeError.unsupportedLayout);
     auto output = new ubyte[](width * height * bytesPerPixel);
     auto jpegTables = readTagBytes(source, info.jpegTables,
-        info.header.littleEndian);
+        info.header.littleEndian, info.header.bigTiff);
     if (info.jpegTables.count != 0 && jpegTables.length == 0)
         return TiffDecodeResult(TiffDecodeError.sourceFailure);
     auto offsets = readLongValues(source, info.stripOffsets, info.header.littleEndian, info.header.bigTiff);
@@ -878,8 +896,9 @@ private TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
     auto description = ImageRegionInfo(width, height, info.samplesPerPixel,
         format, PixelLayout.interleaved, width * bytesPerPixel,
         bytesPerPixel, 0);
+    description.representation = info.representation;
     return TiffDecodeResult(TiffDecodeError.none,
-        ImageRegion(description, x, y, output));
+        ImageRegion(description, x, y, output, null, PixelStorage.owned));
 }
 
 private bool decodePayload(uint compression, scope const(ubyte)[] encoded,
@@ -1127,7 +1146,7 @@ private TiffDecodeResult decodeTiled(ByteSource source, TiffImageInfo info,
     auto tileBytes = tileRowBytes * cast(size_t) info.tileLength;
     auto output = new ubyte[](width * height * bytesPerPixel);
     auto jpegTables = readTagBytes(source, info.jpegTables,
-        info.header.littleEndian);
+        info.header.littleEndian, info.header.bigTiff);
     if (info.jpegTables.count != 0 && jpegTables.length == 0)
         return TiffDecodeResult(TiffDecodeError.sourceFailure);
     auto tilesAcross = (info.width + info.tileWidth - 1) / info.tileWidth;
@@ -1182,8 +1201,9 @@ private TiffDecodeResult decodeTiled(ByteSource source, TiffImageInfo info,
     auto description = ImageRegionInfo(width, height, info.samplesPerPixel,
         format, PixelLayout.interleaved, width * bytesPerPixel,
         bytesPerPixel, 0);
+    description.representation = info.representation;
     return TiffDecodeResult(TiffDecodeError.none,
-        ImageRegion(description, x, y, output));
+        ImageRegion(description, x, y, output, null, PixelStorage.owned));
 }
 
 private double bitsAsDouble(ulong bits) @trusted pure nothrow @nogc
@@ -1192,17 +1212,14 @@ private double bitsAsDouble(ulong bits) @trusted pure nothrow @nogc
 }
 
 private double[] readDoubleValues(ByteSource source, TiffTagReference reference,
-    bool little) @safe
+    bool little, bool bigTiff) @safe
 {
-    if (reference.count == 0 || reference.type != 12
-        || reference.count > size_t.max / 8)
+    if (reference.count == 0 || reference.type != 12)
         return null;
-    auto values = new double[](cast(size_t) reference.count);
-    auto bytes = new ubyte[](values.length * 8);
-    auto result = source.read(ByteRange(reference.valueOffset, bytes.length),
-        bytes[], ReadLimits(bytes.length));
-    if (result.hasError || result.value.bytesRead < bytes.length)
+    const bytes = readTagBytes(source, reference, little, bigTiff, 8);
+    if (bytes.length == 0)
         return null;
+    auto values = new double[](bytes.length / 8);
     foreach (i; 0 .. values.length)
         values[i] = bitsAsDouble(read64(bytes[i * 8 .. i * 8 + 8], little));
     return values;
@@ -1215,23 +1232,10 @@ private bool populateGeoTechnical(ByteSource source, ref TiffImageInfo info)
     {
         if (info.geoKeyDirectoryRef.type != 3)
             return false;
-        if (info.geoKeyDirectoryCount > size_t.max / 2)
+        const bytes = readTagBytes(source, info.geoKeyDirectoryRef,
+            info.header.littleEndian, info.header.bigTiff, 2);
+        if (bytes.length == 0)
             return false;
-        auto bytes = new ubyte[](cast(size_t) info.geoKeyDirectoryCount * 2);
-        if (info.geoKeyDirectoryCount <= 2)
-        {
-            foreach (i; 0 .. bytes.length)
-                bytes[i] = cast(ubyte)(info.geoKeyDirectoryRef.valueOffset
-                    >> (info.header.littleEndian ? i * 8
-                        : (bytes.length - 1 - i) * 8));
-        }
-        else
-        {
-            auto read = source.read(ByteRange(info.geoKeyDirectoryRef.valueOffset,
-                bytes.length), bytes[], ReadLimits(bytes.length));
-            if (read.hasError || read.value.bytesRead < bytes.length)
-                return false;
-        }
         info.geoKeyDirectoryValues = new ushort[](cast(size_t) info.geoKeyDirectoryCount);
         foreach (i; 0 .. info.geoKeyDirectoryValues.length)
             info.geoKeyDirectoryValues[i] = read16(bytes[i * 2 .. i * 2 + 2],
@@ -1253,28 +1257,28 @@ private bool populateGeoTechnical(ByteSource source, ref TiffImageInfo info)
     if (info.noDataCount != 0)
     {
         info.noDataValue = readTagBytes(source, info.noData,
-            info.header.littleEndian);
+            info.header.littleEndian, info.header.bigTiff);
         if (info.noDataValue.length != info.noDataCount)
             return false;
     }
     if (info.modelPixelScaleCount != 0)
     {
         info.modelPixelScale = readDoubleValues(source,
-            info.modelPixelScaleValues, info.header.littleEndian);
+            info.modelPixelScaleValues, info.header.littleEndian, info.header.bigTiff);
         if (info.modelPixelScale.length != info.modelPixelScaleCount)
             return false;
     }
     if (info.modelTiepointCount != 0)
     {
         info.modelTiepoint = readDoubleValues(source,
-            info.modelTiepointValues, info.header.littleEndian);
+            info.modelTiepointValues, info.header.littleEndian, info.header.bigTiff);
         if (info.modelTiepoint.length != info.modelTiepointCount)
             return false;
     }
     if (info.modelTransformationCount != 0)
     {
         info.modelTransformation = readDoubleValues(source,
-            info.modelTransformationValues, info.header.littleEndian);
+            info.modelTransformationValues, info.header.littleEndian, info.header.bigTiff);
         if (info.modelTransformation.length != info.modelTransformationCount)
             return false;
     }
@@ -1297,27 +1301,93 @@ private bool populateComponentBits(ByteSource source, ref TiffImageInfo info) @s
     return true;
 }
 
-// TIFF defaults absent SampleFormat to unsigned integer. The admitted decoder
-// only represents unsigned components: reject explicit signed/float/undefined,
-// mixed values, malformed types/counts before planning or exposing u8/u16.
-private bool populateUnsignedSamples(ByteSource source, ref TiffImageInfo info) @safe
+private immutable ImageRepresentation jpegPlaneRepresentation = ImageRepresentation(
+    SampleRepresentation(SampleNumericType.unsignedInteger, 8, SamplePacking.byteAligned,
+        ByteOrder.notApplicable, MetadataState.known), MetadataState.absent,
+    MetadataState.absent, AlphaInfo(MetadataState.absent));
+
+// Preserve technical source facts without expanding the unsigned decode gate.
+private bool populateRepresentation(ByteSource source, ref TiffImageInfo info) @safe
 {
-    const reference = info.sampleFormatValues;
-    if (info.sampleFormatTags == 0)
-        return true;
-    info.unsignedSamples = false;
-    if (info.sampleFormatTags != 1 || reference.type != 3 || reference.count > 4 ||
-        reference.count != info.samplesPerPixel)
-        return true;
+    auto samples = SampleRepresentation(SampleNumericType.unsignedInteger,
+        info.bitsPerSample, SamplePacking.unknown, ByteOrder.unknown, MetadataState.known);
+    if (info.bitsPerSample != 0 && info.bitsPerSample % 8 == 0)
+    {
+        samples.packing = SamplePacking.byteAligned;
+        samples.byteOrder = info.bitsPerSample == 8 ? ByteOrder.notApplicable
+            : info.header.littleEndian ? ByteOrder.littleEndian : ByteOrder.bigEndian;
+    }
+
+    if (info.sampleFormatTags != 0)
+    {
+        samples.numericType = SampleNumericType.unknown;
+        samples.numericState = MetadataState.unsupported;
+        const reference = info.sampleFormatValues;
+        if (info.sampleFormatTags > 1)
+            samples.numericState = MetadataState.conflicting;
+        else if (reference.type == 3 && reference.count > 0 && reference.count <= 4
+            && reference.count == info.samplesPerPixel)
+        {
+            const values = readLongValues(source, reference, info.header.littleEndian,
+                info.header.bigTiff);
+            if (values.length != reference.count)
+                return false;
+            ulong kind = values[0];
+            foreach (value; values)
+                if (value != kind)
+                    samples.numericState = MetadataState.conflicting;
+            if (samples.numericState != MetadataState.conflicting && kind >= 1 && kind <= 3)
+            {
+                samples.numericType = kind == 1 ? SampleNumericType.unsignedInteger
+                    : kind == 2 ? SampleNumericType.signedInteger
+                    : SampleNumericType.floatingPoint;
+                samples.numericState = MetadataState.known;
+            }
+        }
+    }
+    info.unsignedSamples = samples.numericType == SampleNumericType.unsignedInteger
+        && samples.numericState == MetadataState.known;
+    auto palette = info.paletteTag || info.photometric == 3
+        ? MetadataState.unsupported : MetadataState.absent;
+    auto cfa = info.cfaTag || info.photometric == 32803
+        ? MetadataState.unsupported : MetadataState.absent;
+    info.representation = ImageRepresentation(samples, palette, cfa,
+        inspectTiffAlpha(source, info));
+    return true;
+}
+
+private AlphaInfo inspectTiffAlpha(ByteSource source, ref const TiffImageInfo info) @safe
+{
+    if (info.extraSampleTags == 0)
+        return AlphaInfo(MetadataState.absent);
+    if (info.extraSampleTags > 1)
+        return AlphaInfo(MetadataState.conflicting);
+
+    const reference = info.extraSamples;
+    const base = info.photometric == 2 || info.photometric == 6 || info.photometric == 8
+        ? 3 : 1;
+    if (reference.type != 3 || reference.count == 0 || reference.count > 4
+        || reference.count + base > info.samplesPerPixel)
+        return AlphaInfo(MetadataState.unsupported);
     const values = readLongValues(source, reference, info.header.littleEndian,
         info.header.bigTiff);
     if (values.length != reference.count)
-        return false;
-    foreach (value; values)
-        if (value != 1)
-            return true;
-    info.unsignedSamples = true;
-    return true;
+        return AlphaInfo(MetadataState.unknown);
+
+    auto alpha = AlphaInfo(MetadataState.unknown);
+    foreach (i, value; values)
+    {
+        if (value > 2)
+            return AlphaInfo(MetadataState.unsupported);
+        if (value == 0)
+            continue;
+        if (alpha.state == MetadataState.known)
+            return AlphaInfo(MetadataState.conflicting);
+        alpha = AlphaInfo(MetadataState.known,
+            value == 1 ? AlphaSignal.associated : AlphaSignal.unassociated,
+            info.samplesPerPixel - values.length + i);
+    }
+    return alpha;
 }
 
 private ulong[] readLongValues(ByteSource source, TiffTagReference reference, bool little,
@@ -1361,23 +1431,24 @@ private ulong[] readLongValues(ByteSource source, TiffTagReference reference, bo
 }
 
 private ubyte[] readTagBytes(ByteSource source, TiffTagReference reference,
-    bool little)
+    bool little, bool bigTiff, size_t elementBytes = 1)
 @safe
 {
-    if (reference.count == 0 || reference.count > size_t.max)
+    if (reference.count == 0 || reference.count > size_t.max / elementBytes)
         return null;
-    const length = cast(size_t) reference.count;
+    const length = cast(size_t) reference.count * elementBytes;
     ubyte[] bytes = new ubyte[](length);
-    if (length <= 8)
+    const inlineBytes = bigTiff ? 8 : 4;
+    if (length <= inlineBytes)
     {
         foreach (i; 0 .. length)
             bytes[i] = cast(ubyte)(reference.valueOffset >>
-                (little ? i * 8 : (length - 1 - i) * 8));
+                (little ? i * 8 : (inlineBytes - 1 - i) * 8));
         return bytes;
     }
     auto result = source.read(ByteRange(reference.valueOffset, length), bytes[],
         ReadLimits(length));
-    return !result.hasError ? bytes : null;
+    return result.hasValue && result.value.bytesRead == bytes.length ? bytes : null;
 }
 
 private void applyPredictor(scope ubyte[] bytes, size_t width, size_t rows,
@@ -1638,6 +1709,13 @@ version(unittest) private ubyte[] bitsArrayFixture(bool little,scope const(ushor
         auto decoded=decodeRegion(source,1,0,1,2);
         assert(decoded.ok && decoded.sourceInfo.bitsPerSample==depth);
         assert(decoded.region.info.sampleFormat==(depth==8?SampleFormat.u8:SampleFormat.u16));
+        const representation = decoded.region.info.representation;
+        assert(decoded.region.storage == PixelStorage.owned);
+        assert(representation.samples.numericType == SampleNumericType.unsignedInteger);
+        assert(representation.samples.bitDepth == depth);
+        assert(representation.samples.packing == SamplePacking.byteAligned);
+        assert(representation.samples.byteOrder == (depth == 8 ? ByteOrder.notApplicable
+            : little ? ByteOrder.littleEndian : ByteOrder.bigEndian));
         const pixelBytes=components*(depth/8);
         assert(decoded.region.info.sampleStrideBytes==pixelBytes);
         assert(decoded.region.info.rowStrideBytes==pixelBytes && decoded.region.info.planeStrideBytes==0);
@@ -1789,4 +1867,37 @@ unittest
             width, 0, 1, 1);
         assert(!invalid.ok && invalid.error == TiffDecodeError.invalidRegion);
     }
+}
+
+@safe unittest
+{
+    import imageio.tiff_write : TiffWriteInfo, writeClassicTiff;
+    import transport : MemorySink, MemorySource;
+
+    auto file = bitsArrayFixture(true, [ushort(16)], 1);
+    // Replace the optional Compression field with an explicit SampleFormat.
+    const entry = 10 + 3 * 12;
+    file[entry .. entry + 12] = [0x53, 1, 3, 0, 1, 0, 0, 0, 2, 0, 0, 0];
+    auto source = new MemorySource(file);
+    auto signedInfo = inspect(source);
+    assert(signedInfo.ok);
+    assert(signedInfo.info.representation.samples.numericType == SampleNumericType.signedInteger);
+    assert(decodeRegion(source, 0, 0, 1, 1).error == TiffDecodeError.unsupportedLayout);
+    file[entry + 8] = 3;
+    auto floatingInfo = inspect(source);
+    assert(floatingInfo.ok);
+    assert(floatingInfo.info.representation.samples.numericType == SampleNumericType.floatingPoint);
+    assert(decodeRegion(source, 0, 0, 1, 1).error == TiffDecodeError.unsupportedLayout);
+
+    // A native CFA marker is visible without admitting a CFA pattern or DNG codec.
+    file[entry .. entry + 12] = [0x8e, 0x82, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0];
+    assert(inspect(source).info.representation.cfa == MetadataState.unsupported);
+
+    auto sink = new MemorySink;
+    ubyte[4] pixel = [1, 2, 3, 4];
+    assert(writeClassicTiff(sink, TiffWriteInfo(1, 1, 4, 1), pixel[], 4).complete);
+    auto tiff = decodeRegion(new MemorySource(sink.data), 0, 0, 1, 1);
+    assert(tiff.ok && tiff.region.data == pixel[]);
+    assert(tiff.region.info.representation.alpha ==
+        AlphaInfo(MetadataState.known, AlphaSignal.unassociated, 3));
 }

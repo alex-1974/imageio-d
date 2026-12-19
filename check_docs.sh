@@ -13,4 +13,8 @@ test -s docs/imageio/tiff.html
 test -s docs/imageio/format/probeImageFormat.html
 test -s docs/imageio/format/formatCapabilities.html
 test -s docs/imageio/format/FormatCapabilities.html
+test -s docs/imageio/metadata/inspectImageMetadata.html
+test -s docs/imageio/metadata/transferMetadata.html
+test -s docs/imageio/metadata/inspectPngRepresentation.html
+test -s docs/imageio/region/SampleRepresentation.html
 echo "imageio-d DDOX documentation passed"
