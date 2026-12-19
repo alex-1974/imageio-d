@@ -1,0 +1,39 @@
+name: Writer portability
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/imageio/io.d
+      - source/imageio/tiff_write.d
+      - dub.sdl
+      - dub.selections.json
+      - .github/workflows/writer-portability.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  writer:
+    name: Writer tests / ${{ matrix.os }} / LDC 1.43.0
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install LDC and its bundled DUB
+        uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-1.43.0
+          dc_format: shortname
+      - name: Run package unittests
+        shell: bash
+        run: |
+          "$DC" --version
+          dub --version
+          dub test --compiler="$DC" --force

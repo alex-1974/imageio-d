@@ -226,12 +226,25 @@ version (unittest)
 {
     @safe unittest
     {
-        import std.file : read, write, remove;
+        import std.file : mkdir, read, remove, rmdir, tempDir, write;
         import std.path : buildPath;
-        auto path = buildPath("/tmp", "imageio-d-atomic-tiff-test.tif");
+        import std.uuid : randomUUID;
+        auto directory = buildPath(tempDir(), "imageio-tiff-" ~ randomUUID().toString());
+        mkdir(directory);
+        scope (exit) rmdir(directory);
+        auto path = buildPath(directory, "output.tif");
+        immutable ubyte[] original = [0xaa, 0x55];
+        write(path, original);
         scope (exit) remove(path);
-        write(path, cast(const(ubyte)[])[0xaa, 0x55]);
         ubyte[4] pixels = [1, 2, 3, 4];
+
+        auto options = ImageWriteOptions.init;
+        options.maximumOutputBytes = 1;
+        auto failure = writeImageFile(path, ImageWriteRequest(ImageWriteFormat.tiff,
+            2, 2, 1, 1, 0, pixels[], 2), options);
+        assert(failure.error == ImageWriteError.outputLimitExceeded);
+        assert(cast(const(ubyte)[]) read(path) == original);
+
         auto result = writeClassicTiffFile(path, TiffWriteInfo(2, 2, 1, 1),
             pixels[], 2);
         assert(result.complete);

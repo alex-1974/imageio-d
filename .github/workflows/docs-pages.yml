@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch workspace dependencies
         run: |
-          git clone --depth 1 --branch v0.2.1 https://github.com/alex-1974/transport-d.git ../transport-d
+          git clone --depth 1 --branch v0.2.3 https://github.com/alex-1974/transport-d.git ../transport-d
           git clone --depth 1 https://github.com/alex-1974/containers-d.git ../containers-d
           mkdir -p ../../../
           git clone --depth 1 --branch v0.3.0 https://github.com/alex-1974/compression-d.git ../../../compression-d
