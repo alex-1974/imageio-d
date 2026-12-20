@@ -5,6 +5,9 @@ gate requires its own corpus, independent oracle, failure contract,
 performance evidence and consumer justification. Passing one gate does not
 admit the others.
 
+Use the [reusable admission record and CI gate](FORMAT_ADMISSION.md)
+for each proposed format subset and direction.
+
 ## Gate C — TIFF compression
 
 Ownership boundary: `imageio-d` owns TIFF compression-tag interpretation,

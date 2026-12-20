@@ -1,6 +1,7 @@
 /evidence/ export-ignore
 /evidence/** -whitespace
 /tools/test-compiler-matrix.py export-ignore
+/tools/check-format-admission.py export-ignore
 /tools/verify-published-archive.sh export-ignore
 /docs/qualification/ export-ignore
 /docs/qualification/**/*.log -whitespace

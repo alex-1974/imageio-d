@@ -8,6 +8,9 @@ read/write support for TIFF, JPEG and PNG, including their declared metadata,
 failure, ownership and consumer contracts. Research probes do not count as
 release support.
 
+Use the [format admission record and CI gate](docs/research/FORMAT_ADMISSION.md)
+when proposing a new format or supported variant.
+
 Research whether an independent Pure-D image I/O library provides a
 coherent read/write boundary between encoded image formats/transport and
 already-decoded numeric raster/image processing. Investigate existing D
