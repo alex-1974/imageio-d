@@ -62,12 +62,23 @@ void main(string[] args)
     static if (hasTiff && hasJpeg)
     {
         import imageio : TiffTileWriteInfo, writeBigTiffJpegTiles;
-        auto sink = new MemorySink;
-        ubyte[512] pixels = 76;
-        assert(writeBigTiffJpegTiles(sink, TiffTileWriteInfo(32, 16, 16, 16, 1, 1),
-            pixels[], 32).complete);
-        assert(readImage(sink.data).complete);
-        write(args[4], sink.data);
+        foreach (width; [16U, 32U])
+        {
+            auto sink = new MemorySink;
+            ubyte[512] pixels = 76;
+            assert(writeBigTiffJpegTiles(sink, TiffTileWriteInfo(width, 16, 16, 16, 1, 1),
+                pixels[0 .. width * 16], width).complete);
+            auto decoded = readImage(sink.data);
+            assert(decoded.complete && decoded.inspection.format == ImageFormat.bigTiff);
+            assert(decoded.inspection.tiff.compression == 7);
+            assert(decoded.region.info.width == width && decoded.region.info.height == 16);
+            assert(decoded.cost.blocksDecoded == width / 16);
+            assert(decoded.region.data.length == width * 16);
+            foreach (sample; decoded.region.data)
+                assert(sample >= 74 && sample <= 78);
+            if (width == 16)
+                write(args[4], sink.data);
+        }
     }
     else static if (hasTiff)
     {
