@@ -477,19 +477,27 @@ version (unittest)
     @safe unittest
     {
         import imageio.read : ImageReadPath, ImageWindow, readImage, readImageRegion;
-        import transport : MemorySink;
+        import transport : MemorySink, MemorySource;
 
         enum width = 3U, rowsPerStrip = 2U;
         ubyte[width * 6 * 2] pixels;
         foreach (index, ref sample; pixels)
             sample = cast(ubyte)(index * 29 + 11);
 
+        const windows = [
+            ImageWindow(1, 1, 2, 2), // First and second strip.
+            ImageWindow(1, 3, 2, 2), // Second and final strip.
+            ImageWindow(1, 1, 1, 4), // All three strips.
+        ];
+        const expectedBlocks = [2, 2, 3];
+
         ImageEncodeOptions options;
         options.tiff.rowsPerStrip = rowsPerStrip;
         foreach (format; [ImageFormat.tiff, ImageFormat.bigTiff])
             foreach (bitDepth; [ubyte(8), ubyte(16)])
             {
-                const rowBytes = width * bitDepth / 8;
+                const sampleBytes = bitDepth / 8;
+                const rowBytes = width * sampleBytes;
                 const fullStripBytes = rowBytes * rowsPerStrip;
                 foreach (height; [6U, 5U])
                 {
@@ -519,6 +527,27 @@ version (unittest)
                         ImageWindow(0, 2 * rowsPerStrip, width, lastStripRows));
                     assert(lastStrip.complete && lastStrip.cost.blocksDecoded == 1);
                     assert(lastStrip.region.data == expected[2 * fullStripBytes .. $]);
+
+                    auto source = new MemorySource(sink.data);
+                    foreach (index, window; windows)
+                    {
+                        const roi = readImageRegion(source, window);
+                        const windowRowBytes = window.width * sampleBytes;
+                        assert(roi.complete && roi.cost.path == ImageReadPath.tiffBlocks);
+                        assert(roi.cost.blocksDecoded == expectedBlocks[index]);
+                        assert(roi.region.originX == window.x && roi.region.originY == window.y);
+                        assert(roi.region.info.width == window.width
+                            && roi.region.info.height == window.height);
+                        assert(roi.region.info.rowStrideBytes == windowRowBytes);
+                        assert(roi.region.data.length == windowRowBytes * window.height);
+                        foreach (row; 0 .. window.height)
+                        {
+                            const inputOffset = (window.y + row) * rowBytes + window.x * sampleBytes;
+                            const outputOffset = row * windowRowBytes;
+                            assert(roi.region.data[outputOffset .. outputOffset + windowRowBytes]
+                                == expected[inputOffset .. inputOffset + windowRowBytes]);
+                        }
+                    }
                 }
             }
     }
