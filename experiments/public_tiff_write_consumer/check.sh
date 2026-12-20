@@ -4,7 +4,7 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT HUP INT TERM
 
-python3 - "$build/input.raw" <<'PY'
+python3 - "$build/input.raw" "$build/single-tile.raw" <<'PY'
 import pathlib, sys
 width, height, channels, sample_bytes = 19, 11, 3, 2
 mask = (1 << (8 * sample_bytes)) - 1
@@ -15,6 +15,7 @@ for y in range(height):
             data.extend(((x * 139 + y * 773 + c * 3271) & mask).to_bytes(
                 sample_bytes, "little"))
 pathlib.Path(sys.argv[1]).write_bytes(data)
+pathlib.Path(sys.argv[2]).write_bytes(bytes([76]) * (16 * 16))
 PY
 
 for compiler in dmd ldc2; do
@@ -69,6 +70,16 @@ for compiler in dmd ldc2; do
     echo "$jpegReport" | grep -F "Size is 19, 11" >/dev/null
     echo "$jpegReport" | grep -F "Type=Byte" >/dev/null
     echo "$jpegReport" | grep -F "COMPRESSION=JPEG" >/dev/null
+    "$root/imageio-public-tiff-write-consumer" 16 16 1 1 \
+        "$build/single-tile.raw" "$build/single-jpeg-$compiler.tif" tile-jpeg
+    gdal_translate -q -of ENVI -ot Byte \
+        "$build/single-jpeg-$compiler.tif" "$build/single-decoded-$compiler"
+    python3 - "$build/single-decoded-$compiler" <<'PY'
+import pathlib, sys
+data = pathlib.Path(sys.argv[1]).read_bytes()
+assert len(data) == 16 * 16
+assert all(abs(sample - 76) <= 2 for sample in data)
+PY
     "$root/imageio-public-tiff-write-consumer" 19 11 3 2 \
         "$build/input.raw" "$build/big-metadata-$compiler.tif" big-metadata
     bigMetadataReport=$(gdalinfo "$build/big-metadata-$compiler.tif")
