@@ -1,0 +1,71 @@
+name: Format admission
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/**
+      - dub.sdl
+      - dub.selections.json
+      - tests/format-admission/**
+      - tools/check-format-admission.py
+      - docs/research/FORMAT_ADMISSION.md
+      - .github/workflows/format-admission.yml
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '24 3 * * 3'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Format suite
+        type: string
+        default: tiff
+      extended:
+        description: Run the extended set of generated cases
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      suite:
+        type: string
+        default: tiff
+      extended:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  admission:
+    name: Format admission / ${{ matrix.compiler }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [dmd-2.111.0, ldc-1.41.0]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ${{ matrix.compiler }}
+          dub: '1.40.0'
+      - name: Run corpus, robustness, and measurements
+        env:
+          SUITE: ${{ inputs.suite || 'tiff' }}
+          CELL: ${{ matrix.compiler }}
+          EXTENDED: ${{ github.event_name == 'schedule' || inputs.extended }}
+          SCHEDULED: ${{ github.event_name == 'schedule' }}
+        run: |
+          args=(--suite "$SUITE" --compiler "$DC" --cell "$CELL" --output evidence/format-admission)
+          if [[ "$EXTENDED" == true ]]; then args+=(--extended); fi
+          if [[ "$SCHEDULED" == true ]]; then args+=(--seed "$GITHUB_RUN_NUMBER"); fi
+          python3 tools/check-format-admission.py "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: format-admission-${{ inputs.suite || 'tiff' }}-${{ matrix.compiler }}
+          path: evidence/format-admission/
+          if-no-files-found: error

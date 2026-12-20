@@ -1,0 +1,3 @@
+{
+  "benchmarks": ["read", "window", "write"]
+}
