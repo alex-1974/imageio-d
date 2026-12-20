@@ -4,6 +4,9 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- add DUB codec selection for TIFF, PNG and JPEG, with the full package as
+  the default and explicit capability reporting for disabled codecs;
+
 - add common inspection, owned reads and region reads, including explicit
   sequential staging, budgets and observable ROI costs;
 - dispatch common sink and atomic file writes to TIFF, BigTIFF, PNG and JPEG

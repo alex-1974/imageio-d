@@ -1,6 +1,10 @@
 /** BigTIFF tiled writer using baseline JPEG tiles (Compression=7). */
 module imageio.tiff_jpeg_write;
 
+import imageio.core.selection : tiffEnabled, jpegEnabled;
+
+static if (tiffEnabled && jpegEnabled):
+
 import compression.jpeg : EncodeOptions, Info, Sampling, Status, encodeJpeg;
 import transport : ByteSink;
 import imageio.io : ImageWriteError, ImageWriteOptions, ImageWriteResult,

@@ -1,6 +1,10 @@
 /** BigTIFF tiled writer using TIFF LZW compression (Compression=5). */
 module imageio.tiff_lzw_write;
 
+import imageio.core.selection : tiffEnabled;
+
+static if (tiffEnabled):
+
 import transport : ByteSink;
 import imageio.io : ImageWriteError, ImageWriteOptions, ImageWriteResult,
     MetadataDisposition, mapSinkFailure;

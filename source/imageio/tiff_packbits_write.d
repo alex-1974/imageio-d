@@ -1,6 +1,10 @@
 /** BigTIFF tiled writer using TIFF PackBits compression (Compression=32773). */
 module imageio.tiff_packbits_write;
 
+import imageio.core.selection : tiffEnabled;
+
+static if (tiffEnabled):
+
 import transport : ByteSink;
 import imageio.io : ImageWriteError, ImageWriteOptions, ImageWriteResult,
     MetadataDisposition, mapSinkFailure;

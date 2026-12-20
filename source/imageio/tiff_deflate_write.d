@@ -1,6 +1,10 @@
 /** BigTIFF tiled writer using zlib Deflate compression (Compression=8). */
 module imageio.tiff_deflate_write;
 
+import imageio.core.selection : tiffEnabled;
+
+static if (tiffEnabled):
+
 import compression.core : DecodeStatus;
 import compression.encode : encodeZlibStored;
 import transport : ByteSink;

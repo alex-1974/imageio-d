@@ -1,6 +1,10 @@
 /** PNG reader foundation using caller-owned output and codec workspace. */
 module imageio.png_read;
 
+import imageio.core.selection : pngEnabled;
+
+static if (pngEnabled):
+
 import compression.checksum : crc32;
 import compression.core : DecodeLimits, DecodeStatus;
 import compression.deflate : InflateWorkspace;

@@ -8,7 +8,7 @@ __pycache__/
 *.dll
 *.dylib
 *.a
-imageio-d-test-library
+imageio-d-test-*
 imageio-*-consumer
 experiments/**/.build/
 /build/

@@ -8,3 +8,34 @@ targetType "library"
 sourcePaths "source"
 dependency "transport-d" version="~>0.2.3"
 dependency "compression-d" version="~>0.3.0"
+
+// These are library-wide choices, including the facade and metadata paths.
+configuration "library" {
+}
+configuration "tiff-only" {
+    versions "ImageIOSelectCodecs" "ImageIOTiff"
+    excludedSourceFiles "source/imageio/png_*.d" "source/imageio/tiff_jpeg_write.d" \
+        "source/imageio/formats/png/*.d" "source/imageio/formats/jpeg/*.d"
+}
+configuration "png-only" {
+    versions "ImageIOSelectCodecs" "ImageIOPng"
+    excludedSourceFiles "source/imageio/tiff_*_write.d" \
+        "source/imageio/formats/tiff/*.d" "source/imageio/formats/jpeg/*.d"
+}
+configuration "jpeg-only" {
+    versions "ImageIOSelectCodecs" "ImageIOJpeg"
+    excludedSourceFiles "source/imageio/png_*.d" "source/imageio/tiff_*_write.d" \
+        "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d"
+}
+configuration "tiff-png" {
+    versions "ImageIOSelectCodecs" "ImageIOTiff" "ImageIOPng"
+    excludedSourceFiles "source/imageio/tiff_jpeg_write.d" "source/imageio/formats/jpeg/*.d"
+}
+configuration "tiff-jpeg" {
+    versions "ImageIOSelectCodecs" "ImageIOTiff" "ImageIOJpeg"
+    excludedSourceFiles "source/imageio/png_*.d" "source/imageio/formats/png/*.d"
+}
+configuration "png-jpeg" {
+    versions "ImageIOSelectCodecs" "ImageIOPng" "ImageIOJpeg"
+    excludedSourceFiles "source/imageio/tiff_*_write.d" "source/imageio/formats/tiff/*.d"
+}

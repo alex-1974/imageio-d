@@ -1,6 +1,10 @@
 /** Non-interlaced PNG writer for the qualified PNG Read/Write gate. */
 module imageio.png_write;
 
+import imageio.core.selection : pngEnabled;
+
+static if (pngEnabled):
+
 import std.algorithm.searching : canFind;
 import compression.core : DecodeStatus;
 import compression.encode : encodeZlibStored;

@@ -9,26 +9,8 @@ module imageio.tiff;
 
 public import imageio.format : ImageFormat;
 
-import transport : ByteRange, ByteSource, ReadError, ReadLimits, ReadResult;
-import imageio.region : ImageRegion, ImageRegionInfo, ImagePlane, ImagePlaneInfo,
-    PixelLayout, SampleFormat, ComponentRole, SourceModel, MetadataState,
-    SampleSignedness, SourceColorMetadata, ColorMatrix, ColorRange,
-    TransferFunction, ColorPrimaries, ByteOrder,
-    Rational, unknownPhaseSampling, sampleCenter, ImageRepresentation,
-    SampleRepresentation, SampleNumericType, SamplePacking, PixelStorage,
-    AlphaInfo, AlphaSignal;
-import compression.deflate : InflateWorkspace;
-import compression.zlib : inflateZlib;
-import compression.packbits : decodePackBits;
-import compression.lzw : LzwWorkspace, decodeLzw;
-import compression.jpeg : decodeJpeg, decodeJpegPlanes, inspectJpegFrame,
-    encodeJpeg, Info, EncodeOptions, Sampling, MutablePlane, Limits,
-    ComponentSignal, PixelRegion, RoiPlan, RoiDecodeReport, RestartIndexEntry,
-    buildJpegRestartIndex, planJpegPlanesRegion,
-    decodeJpegPlanesRegion, decodeJpegPlanesRegionIndexed,
-    inspectJpegColorMetadata, MetadataSegment, JpegColorMetadata,
-    CompressionByteOrder = ByteOrder, JpegStatus = Status;
-import compression.core : DecodeStatus;
+import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled;
+import imageio.region : ImageRegion, ImageRepresentation;
 
 /** Minimal technical TIFF header information available without decoding pixels. */
 struct TiffHeader
@@ -37,29 +19,6 @@ struct TiffHeader
     ushort tiffVersion;
     ulong firstIfdOffset;
     bool bigTiff;
-}
-
-package SourceColorMetadata mapJpegColorMetadata(
-    JpegColorMetadata source) @safe pure nothrow @nogc
-{
-    SourceColorMetadata result;
-    result.state = cast(MetadataState) source.state;
-    result.model = cast(SourceModel) source.model;
-    result.modelState = cast(MetadataState) source.modelState;
-    result.matrix = cast(ColorMatrix) source.matrix;
-    result.matrixState = cast(MetadataState) source.matrixState;
-    result.range = cast(ColorRange) source.range;
-    result.rangeState = cast(MetadataState) source.rangeState;
-    result.transfer = cast(TransferFunction) source.transfer;
-    result.transferState = cast(MetadataState) source.transferState;
-    result.primaries = cast(ColorPrimaries) source.primaries;
-    result.primariesState = cast(MetadataState) source.primariesState;
-    result.bitDepth = source.bitDepth;
-    result.bitDepthState = cast(MetadataState) source.bitDepthState;
-    result.signedness = cast(SampleSignedness) source.signedness;
-    result.byteOrder = source.byteOrder == CompressionByteOrder.notApplicable
-        ? ByteOrder.unknown : cast(ByteOrder) source.byteOrder;
-    return result;
 }
 
 private struct TiffTagReference
@@ -312,162 +271,52 @@ struct TiffSelectionResult
     }
 }
 
-/** Decode a baseline JPEG byte range into native component planes.
-    No YCbCr/RGB conversion or chroma upsampling is performed. */
-TiffDecodeResult decodeJpegPlanes(scope const(ubyte)[] encoded)
-@safe
+static if (jpegEnabled)
 {
-    JpegStatus status;
-    auto region = decodeNativeJpeg(encoded, Limits.init, status);
-    return status == JpegStatus.ok ? TiffDecodeResult(TiffDecodeError.none, region)
-        : TiffDecodeResult(TiffDecodeError.truncated);
-}
+    import compression.jpeg : Limits, JpegStatus = Status;
+    import imageio.formats.jpeg.native : decodeNativeJpeg, decodeNativeJpegRegion;
 
-package ImageRegion decodeNativeJpeg(scope const(ubyte)[] encoded, Limits limits,
-    out JpegStatus status) @safe
-{
-    auto frame = inspectJpegFrame(encoded, limits);
-    status = frame.status;
-    if (!frame.ok)
-        return ImageRegion.init;
-    MetadataSegment[255] metadataSegments;
-    auto colorMetadata = inspectJpegColorMetadata(encoded, metadataSegments[], limits);
-    status = colorMetadata.status;
-    if (!colorMetadata.ok)
-        return ImageRegion.init;
-    auto width = cast(size_t) frame.info.width;
-    auto height = cast(size_t) frame.info.height;
-    auto maxH = frame.horizontal[0];
-    auto maxV = frame.vertical[0];
-    foreach (c; 1 .. frame.info.components)
+    /** Decode a baseline JPEG byte range into native component planes.
+        No YCbCr/RGB conversion or chroma upsampling is performed. */
+    TiffDecodeResult decodeJpegPlanes(scope const(ubyte)[] encoded)
+    @safe
     {
-        if (frame.horizontal[c] > maxH) maxH = frame.horizontal[c];
-        if (frame.vertical[c] > maxV) maxV = frame.vertical[c];
-    }
-    ImagePlane[] planes = new ImagePlane[](frame.info.components);
-    MutablePlane[] destinations = new MutablePlane[](frame.info.components);
-    foreach (c; 0 .. frame.info.components)
-    {
-        auto planeWidth = (width * frame.horizontal[c] + maxH - 1) / maxH;
-        auto planeHeight = (height * frame.vertical[c] + maxV - 1) / maxV;
-        auto bytes = new ubyte[](planeWidth * planeHeight);
-        auto role = ComponentRole.generic;
-        if (frame.signal == ComponentSignal.jfifYCbCr
-            || frame.signal == ComponentSignal.adobeYCbCr)
-            role = c == 0 ? ComponentRole.luma
-                : c == 1 ? ComponentRole.chromaBlue : ComponentRole.chromaRed;
-        auto planeInfo = ImagePlaneInfo(frame.ids[c], frame.horizontal[c],
-            frame.vertical[c],
-            unknownPhaseSampling(maxH / frame.horizontal[c],
-                maxV / frame.vertical[c]), role);
-        planeInfo.samples = jpegPlaneRepresentation.samples;
-        planes[c] = ImagePlane(planeInfo, planeWidth, planeHeight, 0, 0,
-            planeWidth, bytes, Rational.init, Rational.init, PixelStorage.owned);
-        destinations[c] = MutablePlane(planes[c].data, planeWidth);
-    }
-    auto decoded = decodeJpegPlanes(encoded, destinations[], limits);
-    status = decoded.status;
-    if (!decoded.ok)
-        return ImageRegion.init;
-    auto info = ImageRegionInfo(width, height, frame.info.components,
-        SampleFormat.u8, PixelLayout.planar, 0, 0, 0,
-        frame.signal == ComponentSignal.jfifYCbCr
-            || frame.signal == ComponentSignal.adobeYCbCr
-            ? SourceModel.yCbCr
-            : frame.signal == ComponentSignal.adobeRGB ? SourceModel.rgb
-            : frame.signal == ComponentSignal.gray ? SourceModel.gray
-            : SourceModel.unknown);
-    info.colorMetadata = mapJpegColorMetadata(colorMetadata.color);
-    info.sourceModel = info.colorMetadata.model;
-    info.representation = jpegPlaneRepresentation;
-    return ImageRegion(info, 0, 0, null, planes, PixelStorage.owned);
-}
-
-/** Decode a JPEG ROI through the bounded fallback path.
-
-    The current baseline codec decodes complete component planes, then crops
-    the requested reference-grid window. `region.originX/Y` identify the
-    requested source window and each plane origin identifies the corresponding
-    source-plane coordinate. This is intentionally observable full-decode
-    behaviour; native MCU skipping is a later JPEG gate qualification.
- */
-TiffDecodeResult decodeJpegRegion(scope const(ubyte)[] encoded,
-    size_t x, size_t y, size_t width, size_t height)
-@safe
-{
-    auto frame = inspectJpegFrame(encoded[]);
-    if (!frame.ok)
-        return TiffDecodeResult(TiffDecodeError.truncated);
-    MetadataSegment[255] metadataSegments;
-    auto colorMetadata = inspectJpegColorMetadata(encoded[], metadataSegments[]);
-    if (!colorMetadata.ok)
-        return TiffDecodeResult(TiffDecodeError.truncated);
-    auto plan = planJpegPlanesRegion(frame,
-        PixelRegion(x, y, width, height));
-    if (!plan.ok)
-        return TiffDecodeResult(TiffDecodeError.invalidRegion);
-
-    ImagePlane[] planes = new ImagePlane[](frame.info.components);
-    MutablePlane[] destinations = new MutablePlane[](frame.info.components);
-    foreach (c; 0 .. frame.info.components)
-    {
-        auto maxH = frame.horizontal[0];
-        auto maxV = frame.vertical[0];
-        // Convert the component's sampling factor to its spacing in the
-        // reference grid.  The luma component is normally maxH/maxV and thus
-        // has spacing one; a 1x1 chroma component in a 4:2:0 frame has spacing
-        // two.  Keeping this as an integer ratio preserves odd-crop phase.
-        const h = maxH / frame.horizontal[c];
-        const v = maxV / frame.vertical[c];
-        const planeX = x / h;
-        const planeY = y / v;
-        const planeWidth = (width + h - 1) / h;
-        const planeHeight = (height + v - 1) / v;
-        auto bytes = new ubyte[](planeWidth * planeHeight);
-        auto role = ComponentRole.generic;
-        if (frame.signal == ComponentSignal.jfifYCbCr
-            || frame.signal == ComponentSignal.adobeYCbCr)
-            role = c == 0 ? ComponentRole.luma
-                : c == 1 ? ComponentRole.chromaBlue : ComponentRole.chromaRed;
-        auto info = ImagePlaneInfo(frame.ids[c], frame.horizontal[c],
-            frame.vertical[c], unknownPhaseSampling(
-                maxH / frame.horizontal[c], maxV / frame.vertical[c]), role);
-        info.samples = jpegPlaneRepresentation.samples;
-        planes[c] = ImagePlane(info, planeWidth, planeHeight,
-            planeX, planeY, planeWidth, bytes,
-            Rational(cast(long)(x % h), h),
-            Rational(cast(long)(y % v), v), PixelStorage.owned);
-        destinations[c] = MutablePlane(bytes, planeWidth);
+        JpegStatus status;
+        auto region = decodeNativeJpeg(encoded, Limits.init, status);
+        return status == JpegStatus.ok ? TiffDecodeResult(TiffDecodeError.none, region)
+            : TiffDecodeResult(TiffDecodeError.truncated);
     }
 
-    const pixelCount = cast(ulong) frame.info.width * frame.info.height;
-    const mcuCount = ((frame.info.width + frame.horizontal[0] * 8 - 1)
-        / (frame.horizontal[0] * 8))
-        * ((frame.info.height + frame.vertical[0] * 8 - 1)
-        / (frame.vertical[0] * 8));
-    RestartIndexEntry[] entries = new RestartIndexEntry[](cast(size_t)mcuCount);
-    auto index = buildJpegRestartIndex(encoded[], entries[]);
-    auto decoded = index.ok && index.entries != 0
-        ? decodeJpegPlanesRegionIndexed(encoded[], PixelRegion(x, y, width, height),
-            destinations[], index, entries[], null)
-        : decodeJpegPlanesRegion(encoded[], PixelRegion(x, y, width, height),
-            destinations[], null);
-    if (!decoded.ok)
-        return TiffDecodeResult(TiffDecodeError.truncated);
+    /** Decode a JPEG ROI through the bounded fallback path.
 
-    auto model = frame.signal == ComponentSignal.jfifYCbCr
-        || frame.signal == ComponentSignal.adobeYCbCr ? SourceModel.yCbCr
-        : frame.signal == ComponentSignal.adobeRGB ? SourceModel.rgb
-        : frame.signal == ComponentSignal.gray ? SourceModel.gray
-        : SourceModel.unknown;
-    auto regionInfo = ImageRegionInfo(width, height, frame.info.components,
-        SampleFormat.u8, PixelLayout.planar, 0, 0, 0, model);
-    regionInfo.colorMetadata = mapJpegColorMetadata(colorMetadata.color);
-    regionInfo.sourceModel = regionInfo.colorMetadata.model;
-    regionInfo.representation = jpegPlaneRepresentation;
-    return TiffDecodeResult(TiffDecodeError.none,
-        ImageRegion(regionInfo, x, y, null, planes, PixelStorage.owned));
+        The current baseline codec decodes complete component planes, then crops
+        the requested reference-grid window. `region.originX/Y` identify the
+        requested source window and each plane origin identifies the corresponding
+        source-plane coordinate. This is intentionally observable full-decode
+        behaviour; native MCU skipping is a later JPEG gate qualification.
+     */
+    TiffDecodeResult decodeJpegRegion(scope const(ubyte)[] encoded,
+        size_t x, size_t y, size_t width, size_t height)
+    @safe
+    {
+        return decodeNativeJpegRegion(encoded, x, y, width, height);
+    }
 }
+
+static if (tiffEnabled):
+
+import transport : ByteRange, ByteSource, ReadError, ReadLimits, ReadResult;
+import imageio.region : ImageRegionInfo, PixelLayout, SampleFormat, MetadataState,
+    ByteOrder, SampleRepresentation, SampleNumericType, SamplePacking, PixelStorage,
+    AlphaInfo, AlphaSignal;
+import compression.deflate : InflateWorkspace;
+import compression.zlib : inflateZlib;
+import compression.packbits : decodePackBits;
+import compression.lzw : LzwWorkspace, decodeLzw;
+import compression.core : DecodeStatus;
+
+static if (jpegEnabled)
+    import compression.jpeg : decodeJpeg, decodeJpegPlanes, inspectJpegFrame, MutablePlane, Limits;
 
 /**
  * Reads the fixed TIFF header through the general transport contract.
@@ -539,7 +388,7 @@ FormatDetectionResult detectFormat(ByteSource source)
 
 // Counts variable allocations before requesting them. The neutral API keeps
 // the sticky limit outcome separate from legacy TIFF-specific errors.
-package struct TiffScratch
+package(imageio) struct TiffScratch
 {
     size_t remaining;
     bool exceeded;
@@ -566,7 +415,7 @@ TiffInspectionResult inspect(ByteSource source) @safe
     return inspectTiff(source, null);
 }
 
-package TiffInspectionResult inspectTiff(ByteSource source, scope TiffScratch* scratch) @safe
+package(imageio) TiffInspectionResult inspectTiff(ByteSource source, scope TiffScratch* scratch) @safe
 {
     auto headerResult = inspectHeader(source);
     if (!headerResult.ok)
@@ -837,13 +686,15 @@ TiffDecodeResult decodeRegionAtBestLevel(ByteSource source, size_t x, size_t y,
     return decoded;
 }
 
-package TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
+package(imageio) TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
     size_t x, size_t y, size_t width, size_t height, scope TiffScratch* scratch = null)
 @safe
 {
     if (width == 0 || height == 0 || x > info.width || y > info.height
         || width > info.width - x || height > info.height - y)
         return TiffDecodeResult(TiffDecodeError.invalidRegion);
+    if (!jpegEnabled && (info.compression == 6 || info.compression == 7))
+        return TiffDecodeResult(TiffDecodeError.unsupportedLayout);
     if ((info.compression != 1 && info.compression != 5
         && info.compression != 6 && info.compression != 7
         && info.compression != 8 && info.compression != 32773)
@@ -966,65 +817,73 @@ private bool decodePayload(uint compression, scope const(ubyte)[] encoded,
         auto result = decodePackBits(encoded, decoded);
         return result.status == DecodeStatus.done && result.produced == decoded.length;
     case 6, 7:
-        if (decoded.length != width * height * components)
-            return false;
-        if (encoded.length > size_t.max - jpegTables.length
-            || !reserve(scratch, encoded.length + jpegTables.length))
-            return false;
-        auto jpeg = composeJpeg(jpegTables, encoded);
-        if (components == 1)
+        static if (jpegEnabled)
         {
-            auto result = decodeJpeg(jpeg[], decoded, width,
-                Limits(64 * 1024 * 1024, cast(ulong) width * height));
-            return result.ok && result.written == decoded.length;
-        }
-        if (components != 3)
-            return false;
-        auto frame = inspectJpegFrame(jpeg[]);
-        if (!frame.ok || frame.info.components != 3)
-            return false;
-        foreach (c; 0 .. 3)
-            if (frame.horizontal[c] != 1 || frame.vertical[c] != 1)
+            if (decoded.length != width * height * components)
                 return false;
-        if (!reserve(scratch, (ubyte[]).sizeof * 3)
-            || !reserve(scratch, decoded.length))
+            if (encoded.length > size_t.max - jpegTables.length
+                || !reserve(scratch, encoded.length + jpegTables.length))
+                return false;
+            auto jpeg = composeJpeg(jpegTables, encoded);
+            if (components == 1)
+            {
+                auto result = decodeJpeg(jpeg[], decoded, width,
+                    Limits(64 * 1024 * 1024, cast(ulong) width * height));
+                return result.ok && result.written == decoded.length;
+            }
+            if (components != 3)
+                return false;
+            auto frame = inspectJpegFrame(jpeg[]);
+            if (!frame.ok || frame.info.components != 3)
+                return false;
+            foreach (c; 0 .. 3)
+                if (frame.horizontal[c] != 1 || frame.vertical[c] != 1)
+                    return false;
+            if (!reserve(scratch, (ubyte[]).sizeof * 3)
+                || !reserve(scratch, decoded.length))
+                return false;
+            auto planes = new ubyte[][3];
+            foreach (ref plane; planes)
+                plane = new ubyte[](width * height);
+            MutablePlane[3] destinations;
+            foreach (c; 0 .. 3)
+                destinations[c] = MutablePlane(planes[c], width);
+            auto result = decodeJpegPlanes(jpeg[], destinations[],
+                Limits(64 * 1024 * 1024, cast(ulong) width * height));
+            if (!result.ok)
+                return false;
+            foreach (pixel; 0 .. width * height)
+                foreach (component; 0 .. 3)
+                    decoded[pixel * 3 + component] = planes[component][pixel];
+            return true;
+        }
+        else
             return false;
-        auto planes = new ubyte[][3];
-        foreach (ref plane; planes)
-            plane = new ubyte[](width * height);
-        MutablePlane[3] destinations;
-        foreach (c; 0 .. 3)
-            destinations[c] = MutablePlane(planes[c], width);
-        auto result = decodeJpegPlanes(jpeg[], destinations[],
-            Limits(64 * 1024 * 1024, cast(ulong) width * height));
-        if (!result.ok)
-            return false;
-        foreach (pixel; 0 .. width * height)
-            foreach (component; 0 .. 3)
-                decoded[pixel * 3 + component] = planes[component][pixel];
-        return true;
     }
 }
 
-private ubyte[] composeJpeg(scope const(ubyte)[] tables,
-    scope const(ubyte)[] encoded)
-@safe
+static if (jpegEnabled)
 {
-    if (tables.length == 0)
-        return encoded.dup;
-    if (tables.length >= 2 && encoded.length >= 2
-        && tables[0] == 0xff && tables[1] == 0xd8
-        && encoded[0] == 0xff && encoded[1] == 0xd8)
+    private ubyte[] composeJpeg(scope const(ubyte)[] tables,
+        scope const(ubyte)[] encoded)
+    @safe
     {
-        auto end = tables.length;
-        if (end >= 2 && tables[end - 2] == 0xff && tables[end - 1] == 0xd9)
-            end -= 2;
-        auto result = new ubyte[](end + encoded.length - 2);
-        result[0 .. end] = tables[0 .. end];
-        result[end .. $] = encoded[2 .. $];
-        return result;
+        if (tables.length == 0)
+            return encoded.dup;
+        if (tables.length >= 2 && encoded.length >= 2
+            && tables[0] == 0xff && tables[1] == 0xd8
+            && encoded[0] == 0xff && encoded[1] == 0xd8)
+        {
+            auto end = tables.length;
+            if (end >= 2 && tables[end - 2] == 0xff && tables[end - 1] == 0xd9)
+                end -= 2;
+            auto result = new ubyte[](end + encoded.length - 2);
+            result[0 .. end] = tables[0 .. end];
+            result[end .. $] = encoded[2 .. $];
+            return result;
+        }
+        return encoded.dup;
     }
-    return encoded.dup;
 }
 
 /** Plan the bounded strip/tile reads for a region without decoding pixels. */
@@ -1063,7 +922,7 @@ private TiffPlanResult planInfo(ByteSource source, TiffImageInfo info,
         || width > info.width - x || height > info.height - y)
         return TiffPlanResult(TiffDecodeError.invalidRegion);
     TiffRegionPlan plan = TiffRegionPlan(info, levelIndex, x, y, width, height);
-    if (!info.unsignedSamples)
+    if (!info.unsignedSamples || (!jpegEnabled && (info.compression == 6 || info.compression == 7)))
         return TiffPlanResult(TiffDecodeError.unsupportedLayout);
     auto bits = info.bitsPerSample == 0 ? 0 : info.bitsPerSample;
     if (bits != 0 && bits % 8 == 0)
@@ -1364,11 +1223,6 @@ private bool populateComponentBits(ByteSource source, ref TiffImageInfo info,
     info.bitsPerSample=cast(uint)values[0];
     return true;
 }
-
-package immutable ImageRepresentation jpegPlaneRepresentation = ImageRepresentation(
-    SampleRepresentation(SampleNumericType.unsignedInteger, 8, SamplePacking.byteAligned,
-        ByteOrder.notApplicable, MetadataState.known), MetadataState.absent,
-    MetadataState.absent, AlphaInfo(MetadataState.absent));
 
 // Preserve technical source facts without expanding the unsigned decode gate.
 private bool populateRepresentation(ByteSource source, ref TiffImageInfo info,
@@ -1838,107 +1692,6 @@ unittest
     auto rejected = detectFormat(new MemorySource(unknown));
     assert(rejected.ok);
     assert(rejected.format == ImageFormat.unknown);
-}
-
-unittest
-{
-    // Decoder-level metadata receipt for odd dimensions and both subsampling
-    // layouts. The padded source stride also proves that the fixture is not
-    // relying on tightly packed RGB rows.
-    import imageio.region : ComponentRole, SourceModel;
-
-    const width = 5, height = 3, stride = width * 3 + 2;
-    auto rgb = new ubyte[](stride * height);
-    foreach (y; 0 .. height)
-        foreach (x; 0 .. width)
-        {
-            auto p = y * stride + x * 3;
-            rgb[p .. p + 3] = [cast(ubyte)(x * 20), cast(ubyte)(y * 30), 90];
-        }
-
-    foreach (sampling; [Sampling.s420, Sampling.s422])
-    {
-        auto encoded = new ubyte[](64 * 1024);
-        auto written = encodeJpeg(Info(cast(uint)width, cast(uint)height, 3),
-            rgb, stride, encoded, EncodeOptions(75, sampling, 1));
-        assert(written.ok);
-
-        auto decoded = decodeJpegPlanes(encoded[0 .. written.written]);
-        assert(decoded.ok);
-        assert(decoded.region.info.sourceModel == SourceModel.yCbCr);
-        assert(decoded.region.info.colorMetadata.state == MetadataState.known);
-        assert(decoded.region.info.colorMetadata.modelState == MetadataState.known);
-        assert(decoded.region.info.colorMetadata.bitDepth == 8);
-        assert(decoded.region.info.colorMetadata.bitDepthState == MetadataState.known);
-        assert(decoded.region.info.colorMetadata.rangeState == MetadataState.absent);
-        assert(decoded.region.info.colorMetadata.transferState == MetadataState.absent);
-        assert(decoded.region.info.colorMetadata.primariesState == MetadataState.absent);
-        assert(decoded.region.planes.length == 3);
-        assert(decoded.region.planes[0].info.role == ComponentRole.luma);
-        assert(decoded.region.planes[1].info.role == ComponentRole.chromaBlue);
-        assert(decoded.region.planes[2].info.role == ComponentRole.chromaRed);
-
-        const expectedHeight = sampling == Sampling.s420 ? 2 : 3;
-        assert(decoded.region.planes[1].info.horizontalSampling == 1);
-        assert(decoded.region.planes[1].info.verticalSampling == 1);
-        assert(decoded.region.planes[1].width == (width + 1) / 2);
-        assert(decoded.region.planes[1].height == expectedHeight);
-        assert(!decoded.region.planes[1].info.geometry.valid);
-        assert(decoded.region.planes[1].info.geometry.horizontalFactor == 2);
-        assert(decoded.region.planes[1].info.geometry.verticalFactor
-            == (sampling == Sampling.s420 ? 2 : 1));
-        assert(decoded.region.planes[1].originX == 0
-            && decoded.region.planes[1].originY == 0);
-
-        foreach (oy; 0 .. 2)
-            foreach (ox; 0 .. 2)
-            {
-                auto roi = decodeJpegRegion(encoded[0 .. written.written], ox, oy,
-                    3, 2);
-                assert(roi.ok);
-                assert(roi.region.originX == ox && roi.region.originY == oy);
-                assert(roi.region.info.width == 3 && roi.region.info.height == 2);
-                assert(roi.region.planes[0].originX == ox
-                    && roi.region.planes[0].originY == oy);
-                auto chroma = roi.region.planes[1];
-                assert(chroma.info.role == ComponentRole.chromaBlue);
-                assert(chroma.referenceOffsetX.numerator == ox % 2
-                    && chroma.referenceOffsetX.denominator == 2);
-                assert(chroma.referenceOffsetY.numerator
-                    == (sampling == Sampling.s420 ? oy % 2 : 0));
-                assert(chroma.referenceOffsetY.denominator
-                    == (sampling == Sampling.s420 ? 2 : 1));
-                auto sx = sampleCenter(chroma.originX, 0,
-                    chroma.info.geometry.horizontalFactor,
-                    chroma.referenceOffsetX);
-                auto sy = sampleCenter(chroma.originY, 0,
-                    chroma.info.geometry.verticalFactor,
-                    chroma.referenceOffsetY);
-                assert(sx.valid && sy.valid);
-            }
-
-        // Boundary-ending and one-pixel windows must retain the same public
-        // origin/phase contract; these are the cases most likely to expose
-        // accidental floor-division or zero-sized plane handling.
-        foreach (xy; [[size_t(0), size_t(0)], [size_t(4), size_t(0)],
-            [size_t(0), size_t(2)], [size_t(4), size_t(2)]])
-        {
-            auto edge = decodeJpegRegion(encoded[0 .. written.written],
-                xy[0], xy[1], 1, 1);
-            assert(edge.ok);
-            assert(edge.region.info.width == 1 && edge.region.info.height == 1);
-            assert(edge.region.originX == xy[0] && edge.region.originY == xy[1]);
-            auto edgeChroma = edge.region.planes[1];
-            assert(edgeChroma.width >= 1 && edgeChroma.height >= 1);
-            assert(edgeChroma.referenceOffsetX.numerator == xy[0] % 2);
-            assert(edgeChroma.referenceOffsetY.numerator
-                == (sampling == Sampling.s420 ? xy[1] % 2 : 0));
-        }
-
-        auto invalid = decodeJpegRegion(encoded[0 .. written.written],
-            width, 0, 1, 1);
-        assert(!invalid.ok && invalid.error == TiffDecodeError.invalidRegion);
-    }
 }
 
 @safe unittest
