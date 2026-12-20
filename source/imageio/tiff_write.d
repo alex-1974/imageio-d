@@ -374,8 +374,8 @@ private ImageWriteResult encodeToSink(ByteSink sink, ImageEncodeRequest request,
 static if (tiffEnabled)
 version (unittest)
 {
-    private void checkSingleStripFields(scope const(ubyte)[] encoded, bool bigTiff,
-        scope const(ubyte)[] pixels) @safe
+    private void checkStripFields(scope const(ubyte)[] encoded, bool bigTiff,
+        scope const(ubyte)[] pixels, scope const(size_t)[] expectedByteCounts) @safe
     {
         ulong readLittleEndian(size_t offset, size_t width) @safe
         {
@@ -390,8 +390,8 @@ version (unittest)
         const entryWidth = 4 + 2 * valueWidth;
         const directory = cast(size_t)readLittleEndian(valueWidth, valueWidth);
         const entries = readLittleEndian(directory, directoryCountWidth);
-        ulong stripOffset;
-        ulong stripByteCount;
+        ulong offsetsField;
+        ulong byteCountsField;
         size_t entryOffset = directory + directoryCountWidth;
         foreach (entryIndex; 0 .. entries)
         {
@@ -399,21 +399,42 @@ version (unittest)
             if (tag == 273 || tag == 279)
             {
                 assert(readLittleEndian(entryOffset + 2, 2) == (bigTiff ? 16 : 4));
-                assert(readLittleEndian(entryOffset + 4, valueWidth) == 1);
-                // A single LONG or LONG8 is the value in the directory entry.
+                assert(readLittleEndian(entryOffset + 4, valueWidth) == expectedByteCounts.length);
                 const value = readLittleEndian(entryOffset + 4 + valueWidth, valueWidth);
                 if (tag == 273)
-                    stripOffset = value;
+                    offsetsField = value;
                 else
-                    stripByteCount = value;
+                    byteCountsField = value;
             }
             entryOffset += entryWidth;
         }
-        assert(stripByteCount == pixels.length);
-        assert(stripOffset > 0 && stripOffset <= encoded.length
-            && stripByteCount <= encoded.length - stripOffset);
-        assert(encoded[cast(size_t)stripOffset .. cast(size_t)(stripOffset + stripByteCount)]
-            == pixels);
+        assert(offsetsField > 0 && byteCountsField > 0);
+        // A single LONG or LONG8 fits in the directory entry. Multiple values
+        // are stored in tables addressed by the directory entries.
+        const singleStrip = expectedByteCounts.length == 1;
+        if (!singleStrip)
+        {
+            const tableBytes = expectedByteCounts.length * valueWidth;
+            foreach (tableOffset; [offsetsField, byteCountsField])
+                assert(tableOffset <= encoded.length && tableBytes <= encoded.length - tableOffset);
+        }
+
+        size_t firstByte;
+        foreach (index, expectedByteCount; expectedByteCounts)
+        {
+            const entry = index * valueWidth;
+            const stripOffset = singleStrip ? offsetsField
+                : readLittleEndian(cast(size_t)offsetsField + entry, valueWidth);
+            const stripByteCount = singleStrip ? byteCountsField
+                : readLittleEndian(cast(size_t)byteCountsField + entry, valueWidth);
+            assert(stripByteCount == expectedByteCount);
+            assert(stripOffset > 0 && stripOffset <= encoded.length
+                && stripByteCount <= encoded.length - stripOffset);
+            assert(encoded[cast(size_t)stripOffset .. cast(size_t)(stripOffset + stripByteCount)]
+                == pixels[firstByte .. firstByte + expectedByteCount]);
+            firstByte += expectedByteCount;
+        }
+        assert(firstByte == pixels.length);
     }
 
     @safe unittest
@@ -438,7 +459,8 @@ version (unittest)
                     auto sink = new MemorySink;
                     const result = writeImage(sink, request, expected, rowBytes, options);
                     assert(result.complete && result.bytesWritten == sink.data.length);
-                    checkSingleStripFields(sink.data, format == ImageFormat.bigTiff, expected);
+                    checkStripFields(sink.data, format == ImageFormat.bigTiff, expected,
+                        [expected.length]);
 
                     const decoded = readImage(sink.data);
                     assert(decoded.complete && decoded.inspection.format == format);
@@ -448,6 +470,55 @@ version (unittest)
                     assert(decoded.inspection.tiff.rowsPerStrip == height);
                     assert(decoded.cost.path == ImageReadPath.tiffBlocks && decoded.cost.blocksDecoded == 1);
                     assert(decoded.region.data == expected);
+                }
+            }
+    }
+
+    @safe unittest
+    {
+        import imageio.read : ImageReadPath, ImageWindow, readImage, readImageRegion;
+        import transport : MemorySink;
+
+        enum width = 3U, rowsPerStrip = 2U;
+        ubyte[width * 6 * 2] pixels;
+        foreach (index, ref sample; pixels)
+            sample = cast(ubyte)(index * 29 + 11);
+
+        ImageEncodeOptions options;
+        options.tiff.rowsPerStrip = rowsPerStrip;
+        foreach (format; [ImageFormat.tiff, ImageFormat.bigTiff])
+            foreach (bitDepth; [ubyte(8), ubyte(16)])
+            {
+                const rowBytes = width * bitDepth / 8;
+                const fullStripBytes = rowBytes * rowsPerStrip;
+                foreach (height; [6U, 5U])
+                {
+                    // Both images have three strips. The five-row image ends with one row.
+                    const lastStripRows = height - 2 * rowsPerStrip;
+                    const size_t[3] byteCounts = [fullStripBytes, fullStripBytes,
+                        rowBytes * lastStripRows];
+                    const expected = pixels[0 .. rowBytes * height];
+                    const request = ImageEncodeRequest(format, width, height, 1, bitDepth,
+                        ByteOrder.littleEndian);
+                    auto sink = new MemorySink;
+                    const result = writeImage(sink, request, expected, rowBytes, options);
+                    assert(result.complete && result.bytesWritten == sink.data.length);
+                    checkStripFields(sink.data, format == ImageFormat.bigTiff, expected, byteCounts[]);
+
+                    const decoded = readImage(sink.data);
+                    assert(decoded.complete && decoded.inspection.format == format);
+                    assert(decoded.region.info.width == width && decoded.region.info.height == height
+                        && decoded.region.info.componentCount == 1);
+                    assert(decoded.inspection.tiff.bitsPerSample == bitDepth);
+                    assert(decoded.inspection.tiff.rowsPerStrip == rowsPerStrip);
+                    assert(decoded.cost.path == ImageReadPath.tiffBlocks
+                        && decoded.cost.blocksDecoded == byteCounts.length);
+                    assert(decoded.region.data == expected);
+
+                    const lastStrip = readImageRegion(sink.data,
+                        ImageWindow(0, 2 * rowsPerStrip, width, lastStripRows));
+                    assert(lastStrip.complete && lastStrip.cost.blocksDecoded == 1);
+                    assert(lastStrip.region.data == expected[2 * fullStripBytes .. $]);
                 }
             }
     }
