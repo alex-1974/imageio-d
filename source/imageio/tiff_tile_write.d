@@ -155,20 +155,25 @@ ImageWriteResult writeBigTiffTiles(ByteSink sink, TiffTileWriteInfo info,
     return writeTileBuffer(sink, buf);
 }
 
+version (unittest)
+{
+    import imageio.tiff_deflate_write : writeBigTiffDeflateTiles;
+    import imageio.tiff_lzw_write : writeBigTiffLzwTiles;
+    import imageio.tiff_packbits_write : writeBigTiffPackBitsTiles;
+
+    private enum losslessTileWriters = [&writeBigTiffTiles, &writeBigTiffDeflateTiles,
+        &writeBigTiffLzwTiles, &writeBigTiffPackBitsTiles];
+}
+
 @safe unittest
 {
     import imageio.format : ImageFormat;
     import imageio.read : readImage;
-    import imageio.tiff_deflate_write : writeBigTiffDeflateTiles;
-    import imageio.tiff_lzw_write : writeBigTiffLzwTiles;
-    import imageio.tiff_packbits_write : writeBigTiffPackBitsTiles;
     import transport : MemorySink;
 
     enum height = 11;
     enum tileSize = 16;
     enum channels = 3;
-    const writers = [&writeBigTiffTiles, &writeBigTiffDeflateTiles,
-        &writeBigTiffLzwTiles, &writeBigTiffPackBitsTiles];
     const compressions = [1, 8, 5, 32773];
 
     foreach (width; [13U, 19U])
@@ -182,7 +187,7 @@ ImageWriteResult writeBigTiffTiles(ByteSink sink, TiffTileWriteInfo info,
                 value = cast(ubyte)(index * 13 + index / rowBytes);
             const info = TiffTileWriteInfo(width, height, tileSize, tileSize, channels, sampleBytes);
 
-            foreach (index, writer; writers)
+            foreach (index, writer; losslessTileWriters)
             {
                 auto sink = new MemorySink;
                 const written = writer(sink, info, pixels, rowBytes, ImageWriteOptions.init);
@@ -200,6 +205,65 @@ ImageWriteResult writeBigTiffTiles(ByteSink sink, TiffTileWriteInfo info,
                 const rejected = writer(limitedSink, info, pixels, rowBytes, limited);
                 assert(rejected.error == ImageWriteError.outputLimitExceeded);
                 assert(limitedSink.data.length == 0);
+            }
+        }
+    }
+}
+
+@safe unittest
+{
+    import imageio.format : ImageFormat;
+    import imageio.read : ImageReadPath, ImageWindow, readImageRegion;
+    import transport : MemorySink, MemorySource;
+
+    // The rightmost tile column is three pixels wide and the bottom tile row is five pixels high.
+    enum width = 35, height = 37, tileSize = 16, channels = 3;
+    const windows = [
+        ImageWindow(14, 3, 5, 4),  // Two full tile columns.
+        ImageWindow(3, 14, 4, 5),  // Two full tile rows.
+        ImageWindow(30, 7, 5, 3),  // Right edge.
+        ImageWindow(9, 30, 4, 7),  // Bottom edge.
+        ImageWindow(30, 29, 5, 8), // Right and bottom edges.
+    ];
+    const expectedBlocks = [2, 2, 2, 2, 4];
+
+    foreach (sampleBytes; [ubyte(1), ubyte(2)])
+    {
+        const pixelBytes = channels * sampleBytes;
+        const rowBytes = width * pixelBytes;
+        auto pixels = new ubyte[](rowBytes * height);
+        foreach (index, ref value; pixels)
+            value = cast(ubyte)(index * 13 + index / rowBytes);
+        const info = TiffTileWriteInfo(width, height, tileSize, tileSize, channels, sampleBytes);
+
+        foreach (writer; losslessTileWriters)
+        {
+            auto sink = new MemorySink;
+            const written = writer(sink, info, pixels, rowBytes, ImageWriteOptions.init);
+            assert(written.complete);
+            auto source = new MemorySource(sink.data);
+            foreach (index, window; windows)
+            {
+                const roi = readImageRegion(source, window);
+                assert(roi.complete && roi.inspection.format == ImageFormat.bigTiff);
+                assert(roi.inspection.tiff.tileCount == 9
+                    && roi.inspection.tiff.bitsPerSample == sampleBytes * 8);
+                assert(roi.cost.path == ImageReadPath.tiffBlocks
+                    && roi.cost.blocksDecoded == expectedBlocks[index]);
+                assert(roi.region.originX == window.x && roi.region.originY == window.y);
+                assert(roi.region.info.width == window.width && roi.region.info.height == window.height
+                    && roi.region.info.componentCount == channels);
+
+                const windowRowBytes = window.width * pixelBytes;
+                assert(roi.region.info.rowStrideBytes == windowRowBytes);
+                assert(roi.region.data.length == windowRowBytes * window.height);
+                foreach (row; 0 .. window.height)
+                {
+                    const inputOffset = (window.y + row) * rowBytes + window.x * pixelBytes;
+                    const outputOffset = row * windowRowBytes;
+                    assert(roi.region.data[outputOffset .. outputOffset + windowRowBytes]
+                        == pixels[inputOffset .. inputOffset + windowRowBytes]);
+                }
             }
         }
     }
