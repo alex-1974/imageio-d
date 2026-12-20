@@ -23,7 +23,7 @@ private ImageWriteError mapWrite(Status status) @safe pure nothrow @nogc
     }
 }
 
-private ImageReadError mapRead(Status status) @safe pure nothrow @nogc
+package ImageReadError mapJpegRead(Status status) @safe pure nothrow @nogc
 {
     final switch (status)
     {
@@ -66,19 +66,6 @@ struct JpegMetadataInfo
     { return error == ImageReadError.none; }
 }
 
-private ImageReadError mapMetadata(Status status) @safe pure nothrow @nogc
-{
-    final switch (status)
-    {
-        case Status.ok: return ImageReadError.none;
-        case Status.invalid: return ImageReadError.malformedInput;
-        case Status.truncated: return ImageReadError.truncatedInput;
-        case Status.unsupported: return ImageReadError.unsupportedRepresentation;
-        case Status.limit: return ImageReadError.sizeLimit;
-        case Status.destinationTooSmall: return ImageReadError.sizeLimit;
-    }
-}
-
 /** Inspect EXIF/ICC without applying orientation or colour semantics.
  *
  * Metadata offsets borrow the encoded input for the call's lifetime.
@@ -88,7 +75,7 @@ JpegMetadataInfo inspectJpeg(scope const(ubyte)[] encoded,
 @safe pure nothrow @nogc
 {
     auto result = inspectJpegMetadata(encoded, segments, limits);
-    return JpegMetadataInfo(mapMetadata(result.status), result.exifOffset,
+    return JpegMetadataInfo(mapJpegRead(result.status), result.exifOffset,
         result.exifLength, result.iccBytes, result.iccSegments,
         result.opaqueSegments, result.opaqueBytes,
         result.containerLossSegments, result.containerLossBytes);
@@ -101,6 +88,14 @@ ImageWriteResult writeJpeg(ByteSink sink, JpegWriteInfo info,
     ImageWriteOptions options = ImageWriteOptions.init,
     JpegWriteMetadata metadata = JpegWriteMetadata.init) @safe
 {
+    return writeBaselineJpeg(sink, info, source, rowStride, quality, sampling,
+        0, options, metadata);
+}
+
+package ImageWriteResult writeBaselineJpeg(ByteSink sink, JpegWriteInfo info,
+    scope const(ubyte)[] source, size_t rowStride, ubyte quality, Sampling sampling,
+    ushort restartInterval, ImageWriteOptions options, scope JpegWriteMetadata metadata) @safe
+{
     const hasMetadata = metadata.exif.length != 0 || metadata.icc.length != 0;
     if (hasMetadata && options.metadata != MetadataPolicy.allowLoss)
         return ImageWriteResult(ImageWriteError.metadataRejected);
@@ -108,11 +103,19 @@ ImageWriteResult writeJpeg(ByteSink sink, JpegWriteInfo info,
         return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
     if (info.width == 0 || info.height == 0)
         return ImageWriteResult(ImageWriteError.invalidDimensions);
+    if (info.width > ushort.max || info.height > ushort.max
+        || metadata.exif.length > 65533 || metadata.icc.length > 65519 * 255)
+        return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
+    if (cast(ulong)info.width * info.height > Limits.init.maxPixels)
+        return ImageWriteResult(ImageWriteError.outputLimitExceeded);
     const rowBytes = cast(size_t)info.width * info.components;
-    if (rowStride < rowBytes || cast(size_t)(info.height - 1) * rowStride + rowBytes > source.length)
+    if (rowStride < rowBytes || rowBytes > source.length
+        || info.height - 1 > (source.length - rowBytes) / rowStride)
         return ImageWriteResult(ImageWriteError.truncatedInput);
-    size_t capacity = source.length > (size_t.max - 64 * 1024) / 2
-        ? size_t.max : source.length * 2 + 64 * 1024;
+    const metadataBytes = metadata.exif.length + cast(ulong)metadata.icc.length
+        + ((metadata.icc.length + 65518) / 65519) * 18;
+    const estimate = cast(ulong)rowBytes * info.height * 2 + 64 * 1024 + metadataBytes;
+    size_t capacity = estimate > size_t.max ? size_t.max : cast(size_t)estimate;
     if (capacity > options.maximumOutputBytes)
         capacity = options.maximumOutputBytes;
     if (capacity == 0)
@@ -120,7 +123,7 @@ ImageWriteResult writeJpeg(ByteSink sink, JpegWriteInfo info,
     auto output = new ubyte[](capacity);
     auto codec = encodeJpeg(Info(info.width, info.height, info.components), source,
         rowStride, output[], EncodeOptions(quality, sampling,
-            0, hasMetadata ? JpegMetadataPolicy.copy
+            restartInterval, hasMetadata ? JpegMetadataPolicy.copy
                 : JpegMetadataPolicy.reject),
         EncodeMetadata(metadata.exif, metadata.icc));
     if (codec.status == Status.destinationTooSmall)
@@ -141,7 +144,7 @@ ImageReadResult readJpeg(scope const(ubyte)[] encoded, scope ubyte[] destination
     size_t rowStride, Limits limits = Limits.init) @safe
 {
     auto codec = decodeJpeg(encoded, destination, rowStride, limits);
-    return ImageReadResult(mapRead(codec.status), codec.written);
+    return ImageReadResult(mapJpegRead(codec.status), codec.written);
 }
 
 version (unittest)

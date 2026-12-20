@@ -74,28 +74,62 @@ reports classic TIFF and BigTIFF as `ImageFormat.tiff`. The neutral probe
 reports them separately. `ImageFormat` is re-exported by `imageio.tiff`;
 exhaustive switches on it should account for the added enum values.
 
-The TIFF window-read flow is:
+## Common read and write API
+
+`inspectImage`, `readImage` and `readImageRegion` identify the format from
+the source bytes. Reads return owned native sample storage. The same
+`writeImage` and `writeImageFile` entry points take an explicit
+`ImageEncodeRequest` for TIFF, BigTIFF, PNG or JPEG.
 
 ```d
-auto levels = inspectLevels(source);
-auto level = selectLevel(levels.levels, width, height);
-auto plan = planRegion(source, x, y, width, height);
-auto pixels = decodeRegion(source, x, y, width, height);
+import imageio;
+
+// This example reads a little-endian, single-band UInt16 TIFF.
+auto window = readImageRegion("source.tif", ImageWindow(12, 8, 64, 32));
+assert(window.complete);
+assert(window.region.info.sampleFormat == SampleFormat.u16);
+assert(window.region.info.componentCount == 1);
+assert(window.region.info.representation.samples.byteOrder == ByteOrder.littleEndian);
+
+auto request = ImageEncodeRequest(ImageFormat.tiff, 64, 32, 1, 16, ByteOrder.littleEndian);
+auto written = writeImageFile("crop.tif", request, window.region.data,
+    window.region.info.rowStrideBytes);
+assert(written.complete);
 ```
 
-The bounded public write flow is:
+| Input | TIFF / BigTIFF | PNG / JPEG |
+|---|---|---|
+| Encoded byte slice | Range reads within the slice | Decode from the slice |
+| File path | Range reads | Pass an encoded scratch buffer |
+| transport-d `ByteSource` | Range-capable source | Wrap it in a `SourceReader` and supply encoded scratch |
+| transport-d `ByteReader` | Requires a range-capable source | Read through EOF into supplied encoded scratch |
 
-```d
-auto request = ImageWriteRequest(ImageWriteFormat.tiff,
-    width, height, channels, sampleBytes, rowsPerStrip, pixels, rowStride);
-auto result = writeImageFile(path, request);
-```
+For PNG/JPEG, the caller chooses how much encoded input to stage. A sequential
+read may consume one extra byte to tell an exactly full buffer from an
+oversized stream. TIFF opens the first IFD through the common API. The
+format-specific level and overview entry points remain available.
 
-`writeImage` targets a caller-supplied `ByteSink`; `writeImageFile` stages the
-encoded output in the destination directory and publishes it only after a
-successful encode and close. The format-neutral entry point currently admits
-the bounded classic-TIFF representation. PNG/JPEG and broader TIFF variants
-remain explicit format-specific APIs.
+A TIFF window reports the intersecting blocks, bytes decoded and actual
+range bytes read. PNG and JPEG decode the full image and report that cost
+before cropping. PNG preserves its original packing and UInt16 byte order.
+JPEG returns the native component planes, including their subsampling and
+crop phase. The JPEG writer accepts gray or explicitly declared RGB rows.
+Applications can choose how to convert multicomponent JPEG planes for writing.
+
+`ImageReadLimits` sets encoded-input, scratch, output and pixel budgets.
+For TIFF, the encoded budget applies to cumulative range requests. The
+scratch budget counts variable codec allocations and the intermediate full
+image used for a PNG/JPEG crop. Failed reads return no partial region.
+`ImageEncodeOptions` carries the TIFF rows-per-strip, PNG colour type and
+palette/text, JPEG quality/sampling/restart controls, and writer budgets.
+Set `hasUnmappedMetadata` when the selected writer would omit source metadata.
+The default policy rejects that loss. An explicit allowance reports partial
+preservation or discard. Sink writes report partial byte counts. File writes
+stage beside the destination and publish after encode and close succeed.
+
+The existing `ImageWriteRequest` overloads continue to write classic TIFF.
+The TIFF-specific level, tiled and compressed writer APIs remain available
+alongside the new common overloads.
 
 ## Release requirement
 

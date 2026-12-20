@@ -1,6 +1,6 @@
 import std.stdio : writeln;
 import imageio : decodeRegion, decodeRegionAtBestLevel, decodeRegionAtLevel,
-    inspect, inspectLevels;
+    inspect, inspectLevels, ImageReadPath, ImageWindow, readImageRegion;
 import transport : FileSource;
 
 int main(string[] args)
@@ -23,6 +23,13 @@ int main(string[] args)
     if (!result.ok)
     {
         writeln("public decoder failed: ", result.error);
+        return 1;
+    }
+    auto common = readImageRegion(source, ImageWindow(3, 2, 7, 6));
+    if (!common.complete || common.region.data != result.region.data
+        || common.cost.path != ImageReadPath.tiffBlocks || common.cost.blocksDecoded == 0)
+    {
+        writeln("common TIFF reader failed: ", common.error);
         return 1;
     }
     auto selected = decodeRegionAtLevel(source, 0, 3, 2, 7, 6);

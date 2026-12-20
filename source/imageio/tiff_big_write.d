@@ -27,7 +27,7 @@ private void entry(scope ubyte[] b, ref size_t p, ushort tag, ushort type,
 ImageWriteResult writeBigTiff(ByteSink sink, TiffWriteInfo info,
     scope const(ubyte)[] source, size_t rowStride,
     ImageWriteOptions options = ImageWriteOptions.init,
-    TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
+    scope TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
 {
     if (info.width == 0 || info.height == 0 || info.channels < 1
         || info.channels > 4 || (info.sampleBytes != 1 && info.sampleBytes != 2))
@@ -37,23 +37,28 @@ ImageWriteResult writeBigTiff(ByteSink sink, TiffWriteInfo info,
         return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
     if (metadata.noDataAscii.length > 7 || metadata.geoKeyDirectory.length > 4)
         return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
-    const rowBytes = cast(size_t)info.width * info.channels * info.sampleBytes;
-    if (rowStride < rowBytes || cast(size_t)(info.height - 1) * rowStride
-        + rowBytes > source.length)
+    const rowBytes64 = cast(ulong)info.width * info.channels * info.sampleBytes;
+    if (rowBytes64 > size_t.max)
+        return ImageWriteResult(ImageWriteError.outputLimitExceeded);
+    const rowBytes = cast(size_t)rowBytes64;
+    if (rowStride < rowBytes || rowBytes > source.length
+        || info.height - 1 > (source.length - rowBytes) / rowStride)
         return ImageWriteResult(ImageWriteError.truncatedInput);
-    const strips = (info.height + rowsPerStrip - 1) / rowsPerStrip;
+    const strips = (info.height - 1) / rowsPerStrip + 1;
     const entries = (info.channels == 2 || info.channels == 4 ? 11U : 10U)
         + (metadata.geoKeyDirectory.length != 0 ? 1U : 0U)
         + (metadata.noDataAscii.length != 0 ? 1U : 0U);
     const ifdEnd = 16 + 8 + entries * 20 + 8;
     const bitsBytes = 0U; // up to four SHORT values fit BigTIFF's 8-byte value field
     const offsetsTable = ifdEnd + bitsBytes;
-    const countsTable = offsetsTable + strips * 8;
-    const pixels = countsTable + strips * 8;
-    const totalPixels = cast(size_t)info.height * rowBytes;
-    if (pixels > size_t.max - totalPixels
-        || pixels + totalPixels > options.maximumOutputBytes)
+    if (offsetsTable > options.maximumOutputBytes
+        || strips > (options.maximumOutputBytes - offsetsTable) / 16)
         return ImageWriteResult(ImageWriteError.outputLimitExceeded);
+    const countsTable = offsetsTable + cast(size_t)strips * 8;
+    const pixels = countsTable + cast(size_t)strips * 8;
+    if (info.height > (options.maximumOutputBytes - pixels) / rowBytes)
+        return ImageWriteResult(ImageWriteError.outputLimitExceeded);
+    const totalPixels = cast(size_t)info.height * rowBytes;
     auto output = new ubyte[](pixels + totalPixels);
     output[0] = 'I'; output[1] = 'I'; put16(output, 2, 43);
     put16(output, 4, 8); put16(output, 6, 0); put64(output, 8, 16);
@@ -90,8 +95,8 @@ ImageWriteResult writeBigTiff(ByteSink sink, TiffWriteInfo info,
     foreach (ulong strip; 0 .. strips)
     {
         const first = cast(size_t)strip * rowsPerStrip;
-        const rows = first + rowsPerStrip > info.height
-            ? info.height - first : rowsPerStrip;
+        const remaining = info.height - first;
+        const rows = rowsPerStrip > remaining ? remaining : rowsPerStrip;
         const offset = pixels + first * rowBytes;
         put64(output, offsetsTable + strip * 8, offset);
         put64(output, countsTable + strip * 8, cast(ulong)rows * rowBytes);

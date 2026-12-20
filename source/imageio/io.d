@@ -56,7 +56,9 @@ enum ImageReadError : ubyte
     unsupportedRepresentation,
     sizeLimit,
     sourceFailure,
-    codecFailure
+    codecFailure,
+    invalidRegion,
+    unsupportedSourceMode
 }
 
 struct ImageReadResult
@@ -101,6 +103,8 @@ struct ImageWriteOptions
 {
     MetadataPolicy metadata = MetadataPolicy.rejectLoss;
     size_t maximumOutputBytes = size_t.max;
+    /// Budget for variable encoder scratch distinct from the encoded output.
+    size_t maximumScratchBytes = size_t.max;
 }
 
 private shared size_t temporarySequence;

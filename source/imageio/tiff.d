@@ -27,7 +27,7 @@ import compression.jpeg : decodeJpeg, decodeJpegPlanes, inspectJpegFrame,
     buildJpegRestartIndex, planJpegPlanesRegion,
     decodeJpegPlanesRegion, decodeJpegPlanesRegionIndexed,
     inspectJpegColorMetadata, MetadataSegment, JpegColorMetadata,
-    CompressionByteOrder = ByteOrder;
+    CompressionByteOrder = ByteOrder, JpegStatus = Status;
 import compression.core : DecodeStatus;
 
 /** Minimal technical TIFF header information available without decoding pixels. */
@@ -39,7 +39,7 @@ struct TiffHeader
     bool bigTiff;
 }
 
-private SourceColorMetadata mapJpegColorMetadata(
+package SourceColorMetadata mapJpegColorMetadata(
     JpegColorMetadata source) @safe pure nothrow @nogc
 {
     SourceColorMetadata result;
@@ -317,13 +317,24 @@ struct TiffSelectionResult
 TiffDecodeResult decodeJpegPlanes(scope const(ubyte)[] encoded)
 @safe
 {
-    auto frame = inspectJpegFrame(encoded[]);
+    JpegStatus status;
+    auto region = decodeNativeJpeg(encoded, Limits.init, status);
+    return status == JpegStatus.ok ? TiffDecodeResult(TiffDecodeError.none, region)
+        : TiffDecodeResult(TiffDecodeError.truncated);
+}
+
+package ImageRegion decodeNativeJpeg(scope const(ubyte)[] encoded, Limits limits,
+    out JpegStatus status) @safe
+{
+    auto frame = inspectJpegFrame(encoded, limits);
+    status = frame.status;
     if (!frame.ok)
-        return TiffDecodeResult(TiffDecodeError.truncated);
+        return ImageRegion.init;
     MetadataSegment[255] metadataSegments;
-    auto colorMetadata = inspectJpegColorMetadata(encoded[], metadataSegments[]);
+    auto colorMetadata = inspectJpegColorMetadata(encoded, metadataSegments[], limits);
+    status = colorMetadata.status;
     if (!colorMetadata.ok)
-        return TiffDecodeResult(TiffDecodeError.truncated);
+        return ImageRegion.init;
     auto width = cast(size_t) frame.info.width;
     auto height = cast(size_t) frame.info.height;
     auto maxH = frame.horizontal[0];
@@ -354,9 +365,10 @@ TiffDecodeResult decodeJpegPlanes(scope const(ubyte)[] encoded)
             planeWidth, bytes, Rational.init, Rational.init, PixelStorage.owned);
         destinations[c] = MutablePlane(planes[c].data, planeWidth);
     }
-    auto decoded = decodeJpegPlanes(encoded[], destinations[]);
+    auto decoded = decodeJpegPlanes(encoded, destinations[], limits);
+    status = decoded.status;
     if (!decoded.ok)
-        return TiffDecodeResult(TiffDecodeError.truncated);
+        return ImageRegion.init;
     auto info = ImageRegionInfo(width, height, frame.info.components,
         SampleFormat.u8, PixelLayout.planar, 0, 0, 0,
         frame.signal == ComponentSignal.jfifYCbCr
@@ -368,8 +380,7 @@ TiffDecodeResult decodeJpegPlanes(scope const(ubyte)[] encoded)
     info.colorMetadata = mapJpegColorMetadata(colorMetadata.color);
     info.sourceModel = info.colorMetadata.model;
     info.representation = jpegPlaneRepresentation;
-    return TiffDecodeResult(TiffDecodeError.none,
-        ImageRegion(info, 0, 0, null, planes, PixelStorage.owned));
+    return ImageRegion(info, 0, 0, null, planes, PixelStorage.owned);
 }
 
 /** Decode a JPEG ROI through the bounded fallback path.
@@ -526,23 +537,50 @@ FormatDetectionResult detectFormat(ByteSource source)
     return FormatDetectionResult(ImageFormat.unknown, header.error);
 }
 
-/** Read and validate the first classic-TIFF IFD using bounded range reads. */
-TiffInspectionResult inspect(ByteSource source)
-@safe
+// Counts variable allocations before requesting them. The neutral API keeps
+// the sticky limit outcome separate from legacy TIFF-specific errors.
+package struct TiffScratch
+{
+    size_t remaining;
+    bool exceeded;
+    size_t blocksDecoded;
+    ulong blockBytesDecoded;
+}
+
+private bool reserve(scope TiffScratch* budget, size_t bytes) @safe pure nothrow @nogc
+{
+    if (budget is null)
+        return true;
+    if (bytes > budget.remaining)
+    {
+        budget.exceeded = true;
+        return false;
+    }
+    budget.remaining -= bytes;
+    return true;
+}
+
+/** Read and validate the first TIFF IFD using bounded range reads. */
+TiffInspectionResult inspect(ByteSource source) @safe
+{
+    return inspectTiff(source, null);
+}
+
+package TiffInspectionResult inspectTiff(ByteSource source, scope TiffScratch* scratch) @safe
 {
     auto headerResult = inspectHeader(source);
     if (!headerResult.ok)
         return TiffInspectionResult(headerResult.error);
     return inspectIfd(source, headerResult.header,
-        headerResult.header.firstIfdOffset);
+        headerResult.header.firstIfdOffset, scratch);
 }
 
 private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
-    ulong ifdOffset)
+    ulong ifdOffset, scope TiffScratch* scratch = null)
 @safe
 {
     if (header.bigTiff)
-        return inspectBigIfd(source, header, ifdOffset);
+        return inspectBigIfd(source, header, ifdOffset, scratch);
     ubyte[2] countBytes;
     auto countResult = source.read(ByteRange(ifdOffset, 2), countBytes[], ReadLimits(2));
     if (countResult.hasError)
@@ -555,6 +593,8 @@ private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
 
     auto length = 2 + cast(size_t) count * 12 + 4;
     auto offset = cast(ulong) ifdOffset;
+    if (!reserve(scratch, length))
+        return TiffInspectionResult(TiffInspectionError.invalidRange);
     ubyte[] ifd = new ubyte[](length);
     auto ifdResult = source.read(ByteRange(offset, length), ifd[], ReadLimits(length));
     if (ifdResult.hasError)
@@ -622,18 +662,18 @@ private TiffInspectionResult inspectIfd(ByteSource source, TiffHeader header,
         info.header.littleEndian);
     if (info.width == 0 || info.height == 0 || info.samplesPerPixel == 0)
         return TiffInspectionResult(TiffInspectionError.invalidMagic);
-    if (!populateComponentBits(source, info) || !populateRepresentation(source, info))
+    if (!populateComponentBits(source, info, scratch) || !populateRepresentation(source, info, scratch))
         return TiffInspectionResult(TiffInspectionError.truncated);
     if (info.bitsPerSample != 0 && info.bitsPerSample != 8
         && info.bitsPerSample != 16 && info.bitsPerSample != 32)
         return TiffInspectionResult(TiffInspectionError.unsupportedVersion);
-    if (!populateGeoTechnical(source, info))
+    if (!populateGeoTechnical(source, info, scratch))
         return TiffInspectionResult(TiffInspectionError.truncated);
     return TiffInspectionResult(TiffInspectionError.none, info.header, info);
 }
 
 private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
-    ulong ifdOffset)
+    ulong ifdOffset, scope TiffScratch* scratch)
 @safe
 {
     ubyte[8] countBytes;
@@ -645,6 +685,8 @@ private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
     if (count > (size_t.max - 16) / 20)
         return TiffInspectionResult(TiffInspectionError.invalidRange);
     auto length = 8 + cast(size_t) count * 20 + 8;
+    if (!reserve(scratch, length))
+        return TiffInspectionResult(TiffInspectionError.invalidRange);
     ubyte[] ifd = new ubyte[](length);
     auto ifdResult = source.read(ByteRange(ifdOffset, length), ifd[], ReadLimits(length));
     if (ifdResult.hasError)
@@ -700,12 +742,12 @@ private TiffInspectionResult inspectBigIfd(ByteSource source, TiffHeader header,
     info.nextIfdOffset = read64(ifd[nextPosition .. nextPosition + 8], header.littleEndian);
     if (info.width == 0 || info.height == 0 || info.samplesPerPixel == 0)
         return TiffInspectionResult(TiffInspectionError.invalidMagic);
-    if (!populateComponentBits(source, info) || !populateRepresentation(source, info))
+    if (!populateComponentBits(source, info, scratch) || !populateRepresentation(source, info, scratch))
         return TiffInspectionResult(TiffInspectionError.truncated);
     if (info.bitsPerSample != 0 && info.bitsPerSample != 8
         && info.bitsPerSample != 16 && info.bitsPerSample != 32)
         return TiffInspectionResult(TiffInspectionError.unsupportedVersion);
-    if (!populateGeoTechnical(source, info))
+    if (!populateGeoTechnical(source, info, scratch))
         return TiffInspectionResult(TiffInspectionError.truncated);
     return TiffInspectionResult(TiffInspectionError.none, info.header, info);
 }
@@ -795,8 +837,8 @@ TiffDecodeResult decodeRegionAtBestLevel(ByteSource source, size_t x, size_t y,
     return decoded;
 }
 
-private TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
-    size_t x, size_t y, size_t width, size_t height)
+package TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
+    size_t x, size_t y, size_t width, size_t height, scope TiffScratch* scratch = null)
 @safe
 {
     if (width == 0 || height == 0 || x > info.width || y > info.height
@@ -812,21 +854,6 @@ private TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
         || (info.stripOffsets.count != 0 && info.tileOffsets.count != 0))
         return TiffDecodeResult(TiffDecodeError.unsupportedLayout);
 
-    if (info.bitsPerSample == 0 && info.bitsPerSampleValues.count > 1)
-    {
-        auto length = cast(size_t) info.bitsPerSampleValues.count * 2;
-        ubyte[] values = new ubyte[](length);
-        auto bitsRead = source.read(ByteRange(info.bitsPerSampleValues.valueOffset,
-            length), values[], ReadLimits(length));
-        if (bitsRead.hasError)
-            return TiffDecodeResult(TiffDecodeError.sourceFailure);
-        auto first = read16(values[0 .. 2], info.header.littleEndian);
-        foreach (i; 1 .. info.bitsPerSampleValues.count)
-            if (read16(values[i * 2 .. i * 2 + 2], info.header.littleEndian) != first)
-                return TiffDecodeResult(TiffDecodeError.unsupportedLayout);
-        info.bitsPerSample = first;
-    }
-
     auto bytesPerSample = info.bitsPerSample / 8;
     auto samplesPerPixel = cast(size_t) info.samplesPerPixel;
     if (samplesPerPixel > size_t.max / bytesPerSample)
@@ -841,56 +868,70 @@ private TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
         return TiffDecodeResult(TiffDecodeError.invalidRegion);
 
     if (info.tileOffsets.count != 0)
-        return decodeTiled(source, info, x, y, width, height, bytesPerPixel);
+        return decodeTiled(source, info, x, y, width, height, bytesPerPixel, scratch);
 
     if (info.stripByteCounts.count != info.stripOffsets.count
         || info.rowsPerStrip == 0)
         return TiffDecodeResult(TiffDecodeError.unsupportedLayout);
     auto output = new ubyte[](width * height * bytesPerPixel);
     auto jpegTables = readTagBytes(source, info.jpegTables,
-        info.header.littleEndian, info.header.bigTiff);
+        info.header.littleEndian, info.header.bigTiff, 1, scratch);
     if (info.jpegTables.count != 0 && jpegTables.length == 0)
         return TiffDecodeResult(TiffDecodeError.sourceFailure);
-    auto offsets = readLongValues(source, info.stripOffsets, info.header.littleEndian, info.header.bigTiff);
-    auto byteCounts = readLongValues(source, info.stripByteCounts, info.header.littleEndian, info.header.bigTiff);
+    auto offsets = readLongValues(source, info.stripOffsets, info.header.littleEndian, info.header.bigTiff, scratch);
+    auto byteCounts = readLongValues(source, info.stripByteCounts, info.header.littleEndian, info.header.bigTiff, scratch);
     if (offsets.length != info.stripOffsets.count
         || byteCounts.length != info.stripByteCounts.count)
         return TiffDecodeResult(TiffDecodeError.sourceFailure);
 
-    foreach (row; 0 .. height)
+    const lastRow = y + height;
+    const firstStrip = y / info.rowsPerStrip;
+    const lastStrip = (lastRow - 1) / info.rowsPerStrip;
+    foreach (strip; firstStrip .. lastStrip + 1)
     {
-        auto sourceRow = y + row;
-        auto strip = sourceRow / info.rowsPerStrip;
         if (strip >= offsets.length)
             return TiffDecodeResult(TiffDecodeError.truncated);
-        auto stripRows = info.rowsPerStrip;
-        if (stripRows > info.height - strip * info.rowsPerStrip)
-            stripRows = cast(uint)(info.height - strip * info.rowsPerStrip);
-        auto stripBytes = cast(size_t) stripRows * bytesPerRow;
+        const firstRow = strip * info.rowsPerStrip;
+        const remainingRows = info.height - firstRow;
+        const stripRows = info.rowsPerStrip < remainingRows ? info.rowsPerStrip : remainingRows;
+        const stripBytes = stripRows * bytesPerRow;
         if (info.compression == 1 && byteCounts[strip] < stripBytes)
             return TiffDecodeResult(TiffDecodeError.truncated);
-        auto encodedBytes = info.compression == 1 ? stripBytes
-            : cast(size_t) byteCounts[strip];
+        const encodedCount = info.compression == 1 ? stripBytes : byteCounts[strip];
+        if (encodedCount == 0 || encodedCount > size_t.max
+            || !reserve(scratch, cast(size_t)encodedCount) || !reserve(scratch, stripBytes))
+            return TiffDecodeResult(TiffDecodeError.truncated);
+        const encodedBytes = cast(size_t)encodedCount;
         auto encoded = new ubyte[](encodedBytes);
         auto read = source.read(ByteRange(offsets[strip], encodedBytes), encoded[],
             ReadLimits(encodedBytes));
-        if (read.hasError || read.value.bytesRead < encodedBytes)
-            return TiffDecodeResult(!read.hasError
-                ? TiffDecodeError.truncated : TiffDecodeError.sourceFailure);
+        if (!read.hasValue || read.value.bytesRead != encodedBytes)
+            return TiffDecodeResult(read.hasError
+                ? TiffDecodeError.sourceFailure : TiffDecodeError.truncated);
         auto payload = new ubyte[](stripBytes);
         if (!decodePayload(info.compression, encoded[], payload[],
-            cast(size_t) info.width, stripRows, samplesPerPixel, jpegTables[]))
+            info.width, stripRows, samplesPerPixel, jpegTables[], scratch))
             return TiffDecodeResult(TiffDecodeError.truncated);
+        if (scratch !is null)
+        {
+            ++scratch.blocksDecoded;
+            scratch.blockBytesDecoded += stripBytes;
+        }
         if (info.predictor == 2)
-            applyPredictor(payload, cast(size_t) info.width, stripRows,
+            applyPredictor(payload, info.width, stripRows,
                 bytesPerPixel, info.bitsPerSample / 8, info.header.littleEndian);
         else if (info.predictor != 0 && info.predictor != 1)
             return TiffDecodeResult(TiffDecodeError.unsupportedLayout);
-        auto sourceStart = (sourceRow - strip * info.rowsPerStrip) * bytesPerRow
-            + x * bytesPerPixel;
-        auto destinationStart = row * width * bytesPerPixel;
-        output[destinationStart .. destinationStart + width * bytesPerPixel] =
-            payload[sourceStart .. sourceStart + width * bytesPerPixel];
+
+        const start = y > firstRow ? y : firstRow;
+        const end = lastRow < firstRow + stripRows ? lastRow : firstRow + stripRows;
+        foreach (row; start .. end)
+        {
+            const sourceStart = (row - firstRow) * bytesPerRow + x * bytesPerPixel;
+            const destinationStart = (row - y) * width * bytesPerPixel;
+            output[destinationStart .. destinationStart + width * bytesPerPixel] =
+                payload[sourceStart .. sourceStart + width * bytesPerPixel];
+        }
     }
     auto format = info.bitsPerSample == 8 ? SampleFormat.u8 : SampleFormat.u16;
     auto description = ImageRegionInfo(width, height, info.samplesPerPixel,
@@ -903,7 +944,7 @@ private TiffDecodeResult decodeInfo(ByteSource source, TiffImageInfo info,
 
 private bool decodePayload(uint compression, scope const(ubyte)[] encoded,
     scope ubyte[] decoded, size_t width, size_t height, size_t components,
-    scope const(ubyte)[] jpegTables = null)
+    scope const(ubyte)[] jpegTables = null, scope TiffScratch* scratch = null)
 @safe
 {
     final switch (compression)
@@ -927,6 +968,9 @@ private bool decodePayload(uint compression, scope const(ubyte)[] encoded,
     case 6, 7:
         if (decoded.length != width * height * components)
             return false;
+        if (encoded.length > size_t.max - jpegTables.length
+            || !reserve(scratch, encoded.length + jpegTables.length))
+            return false;
         auto jpeg = composeJpeg(jpegTables, encoded);
         if (components == 1)
         {
@@ -942,6 +986,9 @@ private bool decodePayload(uint compression, scope const(ubyte)[] encoded,
         foreach (c; 0 .. 3)
             if (frame.horizontal[c] != 1 || frame.vertical[c] != 1)
                 return false;
+        if (!reserve(scratch, (ubyte[]).sizeof * 3)
+            || !reserve(scratch, decoded.length))
+            return false;
         auto planes = new ubyte[][3];
         foreach (ref plane; planes)
             plane = new ubyte[](width * height);
@@ -1128,14 +1175,15 @@ unittest
 }
 
 private TiffDecodeResult decodeTiled(ByteSource source, TiffImageInfo info,
-    size_t x, size_t y, size_t width, size_t height, size_t bytesPerPixel)
+    size_t x, size_t y, size_t width, size_t height, size_t bytesPerPixel,
+    scope TiffScratch* scratch)
 @safe
 {
     if (info.tileWidth == 0 || info.tileLength == 0
         || info.tileByteCounts.count != info.tileOffsets.count)
         return TiffDecodeResult(TiffDecodeError.unsupportedLayout);
-    auto offsets = readLongValues(source, info.tileOffsets, info.header.littleEndian, info.header.bigTiff);
-    auto counts = readLongValues(source, info.tileByteCounts, info.header.littleEndian, info.header.bigTiff);
+    auto offsets = readLongValues(source, info.tileOffsets, info.header.littleEndian, info.header.bigTiff, scratch);
+    auto counts = readLongValues(source, info.tileByteCounts, info.header.littleEndian, info.header.bigTiff, scratch);
     if (offsets.length == 0 || counts.length != offsets.length)
         return TiffDecodeResult(TiffDecodeError.sourceFailure);
     if (info.tileWidth > size_t.max / bytesPerPixel)
@@ -1143,13 +1191,15 @@ private TiffDecodeResult decodeTiled(ByteSource source, TiffImageInfo info,
     auto samplesPerPixel = cast(size_t) info.samplesPerPixel;
     auto bytesPerSample = info.bitsPerSample / 8;
     auto tileRowBytes = cast(size_t) info.tileWidth * bytesPerPixel;
+    if (info.tileLength > size_t.max / tileRowBytes)
+        return TiffDecodeResult(TiffDecodeError.invalidRegion);
     auto tileBytes = tileRowBytes * cast(size_t) info.tileLength;
     auto output = new ubyte[](width * height * bytesPerPixel);
     auto jpegTables = readTagBytes(source, info.jpegTables,
-        info.header.littleEndian, info.header.bigTiff);
+        info.header.littleEndian, info.header.bigTiff, 1, scratch);
     if (info.jpegTables.count != 0 && jpegTables.length == 0)
         return TiffDecodeResult(TiffDecodeError.sourceFailure);
-    auto tilesAcross = (info.width + info.tileWidth - 1) / info.tileWidth;
+    const tilesAcross = (cast(size_t)info.width - 1) / info.tileWidth + 1;
     auto firstTileX = x / info.tileWidth;
     auto lastTileX = (x + width - 1) / info.tileWidth;
     auto firstTileY = y / info.tileLength;
@@ -1157,22 +1207,32 @@ private TiffDecodeResult decodeTiled(ByteSource source, TiffImageInfo info,
     foreach (tileY; firstTileY .. lastTileY + 1)
         foreach (tileX; firstTileX .. lastTileX + 1)
         {
-            auto tileIndex = tileY * tilesAcross + tileX;
+            if (tileY > (size_t.max - tileX) / tilesAcross)
+                return TiffDecodeResult(TiffDecodeError.truncated);
+            const tileIndex = tileY * tilesAcross + tileX;
             if (tileIndex >= offsets.length)
                 return TiffDecodeResult(TiffDecodeError.truncated);
-            auto encodedBytes = info.compression == 1
-                ? tileBytes : cast(size_t) counts[tileIndex];
-            if (encodedBytes == 0)
+            if (info.compression == 1 && counts[tileIndex] < tileBytes)
                 return TiffDecodeResult(TiffDecodeError.truncated);
+            const encodedCount = info.compression == 1 ? tileBytes : counts[tileIndex];
+            if (encodedCount == 0 || encodedCount > size_t.max
+                || !reserve(scratch, cast(size_t)encodedCount) || !reserve(scratch, tileBytes))
+                return TiffDecodeResult(TiffDecodeError.truncated);
+            const encodedBytes = cast(size_t)encodedCount;
             auto encoded = new ubyte[](encodedBytes);
             auto read = source.read(ByteRange(offsets[tileIndex], encodedBytes),
                 encoded[], ReadLimits(encodedBytes));
-            if (read.hasError || read.value.bytesRead < encodedBytes)
+            if (!read.hasValue || read.value.bytesRead != encodedBytes)
                 return TiffDecodeResult(TiffDecodeError.sourceFailure);
             auto tile = new ubyte[](tileBytes);
             if (!decodePayload(info.compression, encoded[], tile[],
-                info.tileWidth, info.tileLength, samplesPerPixel, jpegTables[]))
+                info.tileWidth, info.tileLength, samplesPerPixel, jpegTables[], scratch))
                 return TiffDecodeResult(TiffDecodeError.truncated);
+            if (scratch !is null)
+            {
+                ++scratch.blocksDecoded;
+                scratch.blockBytesDecoded += tileBytes;
+            }
             if (info.predictor == 2)
                 applyPredictor(tile, info.tileWidth, info.tileLength, bytesPerPixel,
                     info.bitsPerSample / 8, info.header.littleEndian);
@@ -1212,12 +1272,12 @@ private double bitsAsDouble(ulong bits) @trusted pure nothrow @nogc
 }
 
 private double[] readDoubleValues(ByteSource source, TiffTagReference reference,
-    bool little, bool bigTiff) @safe
+    bool little, bool bigTiff, scope TiffScratch* scratch) @safe
 {
     if (reference.count == 0 || reference.type != 12)
         return null;
-    const bytes = readTagBytes(source, reference, little, bigTiff, 8);
-    if (bytes.length == 0)
+    const bytes = readTagBytes(source, reference, little, bigTiff, 8, scratch);
+    if (bytes.length == 0 || !reserve(scratch, bytes.length))
         return null;
     auto values = new double[](bytes.length / 8);
     foreach (i; 0 .. values.length)
@@ -1225,7 +1285,8 @@ private double[] readDoubleValues(ByteSource source, TiffTagReference reference,
     return values;
 }
 
-private bool populateGeoTechnical(ByteSource source, ref TiffImageInfo info)
+private bool populateGeoTechnical(ByteSource source, ref TiffImageInfo info,
+    scope TiffScratch* scratch)
 @safe
 {
     if (info.geoKeyDirectoryCount != 0)
@@ -1233,8 +1294,10 @@ private bool populateGeoTechnical(ByteSource source, ref TiffImageInfo info)
         if (info.geoKeyDirectoryRef.type != 3)
             return false;
         const bytes = readTagBytes(source, info.geoKeyDirectoryRef,
-            info.header.littleEndian, info.header.bigTiff, 2);
+            info.header.littleEndian, info.header.bigTiff, 2, scratch);
         if (bytes.length == 0)
+            return false;
+        if (!reserve(scratch, bytes.length))
             return false;
         info.geoKeyDirectoryValues = new ushort[](cast(size_t) info.geoKeyDirectoryCount);
         foreach (i; 0 .. info.geoKeyDirectoryValues.length)
@@ -1257,28 +1320,28 @@ private bool populateGeoTechnical(ByteSource source, ref TiffImageInfo info)
     if (info.noDataCount != 0)
     {
         info.noDataValue = readTagBytes(source, info.noData,
-            info.header.littleEndian, info.header.bigTiff);
+            info.header.littleEndian, info.header.bigTiff, 1, scratch);
         if (info.noDataValue.length != info.noDataCount)
             return false;
     }
     if (info.modelPixelScaleCount != 0)
     {
         info.modelPixelScale = readDoubleValues(source,
-            info.modelPixelScaleValues, info.header.littleEndian, info.header.bigTiff);
+            info.modelPixelScaleValues, info.header.littleEndian, info.header.bigTiff, scratch);
         if (info.modelPixelScale.length != info.modelPixelScaleCount)
             return false;
     }
     if (info.modelTiepointCount != 0)
     {
         info.modelTiepoint = readDoubleValues(source,
-            info.modelTiepointValues, info.header.littleEndian, info.header.bigTiff);
+            info.modelTiepointValues, info.header.littleEndian, info.header.bigTiff, scratch);
         if (info.modelTiepoint.length != info.modelTiepointCount)
             return false;
     }
     if (info.modelTransformationCount != 0)
     {
         info.modelTransformation = readDoubleValues(source,
-            info.modelTransformationValues, info.header.littleEndian, info.header.bigTiff);
+            info.modelTransformationValues, info.header.littleEndian, info.header.bigTiff, scratch);
         if (info.modelTransformation.length != info.modelTransformationCount)
             return false;
     }
@@ -1289,25 +1352,27 @@ private bool populateGeoTechnical(ByteSource source, ref TiffImageInfo info)
 // Mixed/malformed component counts remain unknown and fail the decoder's layout
 // gate. Loading these facts during inspection also fixes plan.decodedBytes and
 // decoded.sourceInfo, rather than patching the pixel decoder alone.
-private bool populateComponentBits(ByteSource source, ref TiffImageInfo info) @safe
+private bool populateComponentBits(ByteSource source, ref TiffImageInfo info,
+    scope TiffScratch* scratch) @safe
 {
     const reference=info.bitsPerSampleValues;
     if(reference.count<=1 || reference.count>4 || reference.count!=info.samplesPerPixel || reference.type!=3)
         return true;
-    const values=readLongValues(source,reference,info.header.littleEndian,info.header.bigTiff);
+    const values=readLongValues(source,reference,info.header.littleEndian,info.header.bigTiff,scratch);
     if(values.length!=reference.count)return false;
     foreach(value;values)if(value!=values[0])return true;
     info.bitsPerSample=cast(uint)values[0];
     return true;
 }
 
-private immutable ImageRepresentation jpegPlaneRepresentation = ImageRepresentation(
+package immutable ImageRepresentation jpegPlaneRepresentation = ImageRepresentation(
     SampleRepresentation(SampleNumericType.unsignedInteger, 8, SamplePacking.byteAligned,
         ByteOrder.notApplicable, MetadataState.known), MetadataState.absent,
     MetadataState.absent, AlphaInfo(MetadataState.absent));
 
 // Preserve technical source facts without expanding the unsigned decode gate.
-private bool populateRepresentation(ByteSource source, ref TiffImageInfo info) @safe
+private bool populateRepresentation(ByteSource source, ref TiffImageInfo info,
+    scope TiffScratch* scratch) @safe
 {
     auto samples = SampleRepresentation(SampleNumericType.unsignedInteger,
         info.bitsPerSample, SamplePacking.unknown, ByteOrder.unknown, MetadataState.known);
@@ -1329,7 +1394,7 @@ private bool populateRepresentation(ByteSource source, ref TiffImageInfo info) @
             && reference.count == info.samplesPerPixel)
         {
             const values = readLongValues(source, reference, info.header.littleEndian,
-                info.header.bigTiff);
+                info.header.bigTiff, scratch);
             if (values.length != reference.count)
                 return false;
             ulong kind = values[0];
@@ -1352,11 +1417,12 @@ private bool populateRepresentation(ByteSource source, ref TiffImageInfo info) @
     auto cfa = info.cfaTag || info.photometric == 32803
         ? MetadataState.unsupported : MetadataState.absent;
     info.representation = ImageRepresentation(samples, palette, cfa,
-        inspectTiffAlpha(source, info));
+        inspectTiffAlpha(source, info, scratch));
     return true;
 }
 
-private AlphaInfo inspectTiffAlpha(ByteSource source, ref const TiffImageInfo info) @safe
+private AlphaInfo inspectTiffAlpha(ByteSource source, ref const TiffImageInfo info,
+    scope TiffScratch* scratch) @safe
 {
     if (info.extraSampleTags == 0)
         return AlphaInfo(MetadataState.absent);
@@ -1370,7 +1436,7 @@ private AlphaInfo inspectTiffAlpha(ByteSource source, ref const TiffImageInfo in
         || reference.count + base > info.samplesPerPixel)
         return AlphaInfo(MetadataState.unsupported);
     const values = readLongValues(source, reference, info.header.littleEndian,
-        info.header.bigTiff);
+        info.header.bigTiff, scratch);
     if (values.length != reference.count)
         return AlphaInfo(MetadataState.unknown);
 
@@ -1391,7 +1457,7 @@ private AlphaInfo inspectTiffAlpha(ByteSource source, ref const TiffImageInfo in
 }
 
 private ulong[] readLongValues(ByteSource source, TiffTagReference reference, bool little,
-    bool bigTiff=false)
+    bool bigTiff = false, scope TiffScratch* scratch = null)
 @safe
 {
     if (reference.count == 0)
@@ -1402,7 +1468,9 @@ private ulong[] readLongValues(ByteSource source, TiffTagReference reference, bo
     auto elementBytes = reference.type == 3 ? 2 :
         (reference.type == 16 || reference.type == 17 || reference.type == 18) ? 8 : 4;
     const inlineBytes=bigTiff?8:4;
-    if(reference.count>size_t.max/ulong.sizeof)return null;
+    if (reference.count > size_t.max / ulong.sizeof
+        || !reserve(scratch, cast(size_t)reference.count * ulong.sizeof))
+        return null;
     if (reference.count <= inlineBytes/elementBytes)
     {
         auto values = new ulong[](reference.count);
@@ -1415,10 +1483,12 @@ private ulong[] readLongValues(ByteSource source, TiffTagReference reference, bo
         return values;
     }
     auto length = cast(size_t) reference.count * elementBytes;
+    if (!reserve(scratch, length))
+        return null;
     ubyte[] bytes = new ubyte[](length);
     auto result = source.read(ByteRange(reference.valueOffset, length), bytes[],
         ReadLimits(length));
-    if (result.hasError)
+    if (!result.hasValue || result.value.bytesRead != length)
         return null;
     auto values = new ulong[](reference.count);
     foreach (i; 0 .. reference.count)
@@ -1431,12 +1501,14 @@ private ulong[] readLongValues(ByteSource source, TiffTagReference reference, bo
 }
 
 private ubyte[] readTagBytes(ByteSource source, TiffTagReference reference,
-    bool little, bool bigTiff, size_t elementBytes = 1)
+    bool little, bool bigTiff, size_t elementBytes = 1, scope TiffScratch* scratch = null)
 @safe
 {
     if (reference.count == 0 || reference.count > size_t.max / elementBytes)
         return null;
     const length = cast(size_t) reference.count * elementBytes;
+    if (!reserve(scratch, length))
+        return null;
     ubyte[] bytes = new ubyte[](length);
     const inlineBytes = bigTiff ? 8 : 4;
     if (length <= inlineBytes)

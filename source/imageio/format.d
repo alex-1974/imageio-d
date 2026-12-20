@@ -231,16 +231,36 @@ FormatProbeResult probeImageFormat(ByteSource source,
     if (source is null)
         return FormatProbeResult(F.unknown, S.sourceFailure);
 
-    ubyte[8] header;
-    auto first = source.readSome(0, header[], ReadLimits(header.length));
+    ubyte[16] header;
+    auto first = source.readSome(0, header[0 .. 8], ReadLimits(8));
     if (first.hasError)
         return first.error.kind == ReadError.endOfSource ? FormatProbeResult.init
             : FormatProbeResult(F.unknown, S.sourceFailure);
-    if (!first.hasValue)
+    if (!first.hasValue || first.value.bytesRead > 8)
         return FormatProbeResult(F.unknown, S.sourceFailure);
     const length = first.value.bytesRead;
-    if (length > header.length)
-        return FormatProbeResult(F.unknown, S.sourceFailure);
+    auto probe = probeImageBytes(header[0 .. length], direction);
+    if (length != 8 || probe.format != F.bigTiff || probe.status != S.truncated)
+        return probe;
+
+    auto extended = source.readSome(8, header[8 .. 16], ReadLimits(8));
+    if (extended.hasError)
+        return FormatProbeResult(F.bigTiff, extended.error.kind == ReadError.endOfSource
+            ? S.truncated : S.sourceFailure);
+    if (!extended.hasValue || extended.value.bytesRead > 8)
+        return FormatProbeResult(F.bigTiff, S.sourceFailure);
+    return probeImageBytes(header[0 .. 8 + extended.value.bytesRead], direction);
+}
+
+/// Identify the container from a byte slice without retaining it or allocating.
+package FormatProbeResult probeImageBytes(scope const(ubyte)[] bytes,
+    ImageIODirection direction = ImageIODirection.read) @safe pure nothrow @nogc
+{
+    alias S = FormatProbeStatus;
+    alias F = ImageFormat;
+
+    const header = bytes[0 .. (bytes.length > 16 ? 16 : bytes.length)];
+    const length = header.length;
     if (length == 0)
         return FormatProbeResult.init;
 
@@ -259,7 +279,8 @@ FormatProbeResult probeImageFormat(ByteSource source,
         if (header[0 .. identificationLength] != pngSignature[0 .. identificationLength])
             return FormatProbeResult.init;
         format = length < 4 ? F.unknown : F.png;
-        if (header[0 .. length] != pngSignature[0 .. length])
+        const signatureLength = length < pngSignature.length ? length : pngSignature.length;
+        if (header[0 .. signatureLength] != pngSignature[0 .. signatureLength])
             return FormatProbeResult(format, S.malformed);
         if (length < pngSignature.length)
             return FormatProbeResult(format, S.truncated);
@@ -287,25 +308,19 @@ FormatProbeResult probeImageFormat(ByteSource source,
 
         const big = header[versionLowByte] == 43;
         format = big ? F.bigTiff : F.tiff;
-        if (length < header.length)
+        if (length < 8)
             return FormatProbeResult(format, S.truncated);
         if (big)
         {
             if (header[little ? 4 : 5] != 8 || header[little ? 5 : 4] != 0
                 || header[6] != 0 || header[7] != 0)
                 return FormatProbeResult(format, S.malformed);
-            auto extended = source.readSome(8, header[], ReadLimits(header.length));
-            if (extended.hasError)
-                return FormatProbeResult(format, extended.error.kind == ReadError.endOfSource
-                    ? S.truncated : S.sourceFailure);
-            if (!extended.hasValue || extended.value.bytesRead > header.length)
-                return FormatProbeResult(format, S.sourceFailure);
-            if (extended.value.bytesRead < header.length)
+            if (length < 16)
                 return FormatProbeResult(format, S.truncated);
         }
 
         ulong firstIfd;
-        const offsetBytes = big ? header[] : header[4 .. 8];
+        const offsetBytes = big ? header[8 .. 16] : header[4 .. 8];
         foreach (i; 0 .. offsetBytes.length)
         {
             const index = little ? offsetBytes.length - 1 - i : i;
