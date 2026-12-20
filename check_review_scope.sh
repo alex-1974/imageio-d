@@ -11,7 +11,7 @@ while IFS= read -r path; do
 done <<EOF
 $(find . -path './.git' -prune -o -type f \( \
     -name '*.o' -o -name '*.a' -o -name '*.so' -o -name '*.dylib' \
-    -o -name '*.exe' -o -name 'imageio-d-test-library' \
+    -o -name '*.exe' -o -name 'imageio-d-test-*' \
     -o -name 'imageio-*-consumer' \) -print)
 EOF
 if [ -n "$bad" ]; then

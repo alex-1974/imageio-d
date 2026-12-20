@@ -32,6 +32,9 @@ jobs:
           EXPECTED: ${{ matrix.compiler }}
           DUB: dub
         run: python3 tools/test-compiler-matrix.py --compiler "$DC" --expected "$EXPECTED" --fast --output evidence/compiler-matrix/fast
+      - name: Verify the archived codec selections and linked symbols
+        shell: bash
+        run: ./check_codec_selection.sh "$DC" 2>&1 | tee evidence/compiler-matrix/fast/codec-selection.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

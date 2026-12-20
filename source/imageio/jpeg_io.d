@@ -1,40 +1,8 @@
 /** JPEG Read/Write adapter using the released compression-d codec contract. */
 module imageio.jpeg_io;
 
-import compression.jpeg : Info, Limits, EncodeOptions, Sampling, Result,
-    encodeJpeg, decodeJpeg, Status, EncodeMetadata,
-    JpegMetadataPolicy = MetadataPolicy, MetadataSegment,
-    inspectJpegMetadata;
-import transport : ByteSink;
-import imageio.io : ImageReadError, ImageReadResult, ImageWriteError,
-    ImageWriteOptions, ImageWriteResult, MetadataDisposition, MetadataPolicy,
-    mapSinkFailure;
-
-private ImageWriteError mapWrite(Status status) @safe pure nothrow @nogc
-{
-    final switch (status)
-    {
-        case Status.ok: return ImageWriteError.none;
-        case Status.unsupported: return ImageWriteError.unsupportedRepresentation;
-        case Status.invalid: return ImageWriteError.unsupportedRepresentation;
-        case Status.limit: return ImageWriteError.outputLimitExceeded;
-        case Status.destinationTooSmall: return ImageWriteError.sinkFailure;
-        case Status.truncated: return ImageWriteError.truncatedInput;
-    }
-}
-
-package ImageReadError mapJpegRead(Status status) @safe pure nothrow @nogc
-{
-    final switch (status)
-    {
-        case Status.ok: return ImageReadError.none;
-        case Status.invalid: return ImageReadError.malformedInput;
-        case Status.truncated: return ImageReadError.truncatedInput;
-        case Status.unsupported: return ImageReadError.unsupportedRepresentation;
-        case Status.limit: return ImageReadError.sizeLimit;
-        case Status.destinationTooSmall: return ImageReadError.sizeLimit;
-    }
-}
+import imageio.core.selection : jpegEnabled;
+import imageio.io : ImageReadError;
 
 struct JpegWriteInfo
 {
@@ -66,6 +34,43 @@ struct JpegMetadataInfo
     { return error == ImageReadError.none; }
 }
 
+static if (jpegEnabled):
+
+import compression.jpeg : Info, Limits, EncodeOptions, Sampling, Result,
+    encodeJpeg, decodeJpeg, Status, EncodeMetadata,
+    JpegMetadataPolicy = MetadataPolicy, MetadataSegment,
+    inspectJpegMetadata;
+import transport : ByteSink;
+import imageio.io : ImageReadResult, ImageWriteError,
+    ImageWriteOptions, ImageWriteResult, MetadataDisposition, MetadataPolicy,
+    mapSinkFailure;
+
+private ImageWriteError mapWrite(Status status) @safe pure nothrow @nogc
+{
+    final switch (status)
+    {
+        case Status.ok: return ImageWriteError.none;
+        case Status.unsupported: return ImageWriteError.unsupportedRepresentation;
+        case Status.invalid: return ImageWriteError.unsupportedRepresentation;
+        case Status.limit: return ImageWriteError.outputLimitExceeded;
+        case Status.destinationTooSmall: return ImageWriteError.sinkFailure;
+        case Status.truncated: return ImageWriteError.truncatedInput;
+    }
+}
+
+package(imageio) ImageReadError mapJpegRead(Status status) @safe pure nothrow @nogc
+{
+    final switch (status)
+    {
+        case Status.ok: return ImageReadError.none;
+        case Status.invalid: return ImageReadError.malformedInput;
+        case Status.truncated: return ImageReadError.truncatedInput;
+        case Status.unsupported: return ImageReadError.unsupportedRepresentation;
+        case Status.limit: return ImageReadError.sizeLimit;
+        case Status.destinationTooSmall: return ImageReadError.sizeLimit;
+    }
+}
+
 /** Inspect EXIF/ICC without applying orientation or colour semantics.
  *
  * Metadata offsets borrow the encoded input for the call's lifetime.
@@ -92,7 +97,7 @@ ImageWriteResult writeJpeg(ByteSink sink, JpegWriteInfo info,
         0, options, metadata);
 }
 
-package ImageWriteResult writeBaselineJpeg(ByteSink sink, JpegWriteInfo info,
+package(imageio) ImageWriteResult writeBaselineJpeg(ByteSink sink, JpegWriteInfo info,
     scope const(ubyte)[] source, size_t rowStride, ubyte quality, Sampling sampling,
     ushort restartInterval, ImageWriteOptions options, scope JpegWriteMetadata metadata) @safe
 {

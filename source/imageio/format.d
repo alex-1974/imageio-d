@@ -1,7 +1,7 @@
 /** Signature probing and discovery of the built-in format-specific codecs. */
 module imageio.format;
 
-import compression.jpeg : JpegLimits = Limits;
+import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled;
 import transport : ByteSource, ReadError, ReadLimits;
 
 /** Container identifier. $(D tiff) denotes classic TIFF in the neutral API. */
@@ -121,58 +121,70 @@ private alias E = TiffBlockEncoding;
 private alias L = FormatPixelLayout;
 private alias M = FormatMetadata;
 
-private immutable tiffEncodings = [E.uncompressed, E.deflate, E.packBits,
-    E.lzw, E.baselineJpeg];
-private immutable tiffReadProfiles = [
-    FormatProfile(V.tiffStrips, tiffEncodings), FormatProfile(V.tiffTiles, tiffEncodings)];
-private immutable tiffStripWriteProfiles = [
-    FormatProfile(V.tiffStrips, [E.uncompressed])];
-private immutable bigTiffWriteProfiles = [
-    FormatProfile(V.tiffStrips, [E.uncompressed]), FormatProfile(V.tiffTiles, tiffEncodings)];
-private immutable jpegProfiles = [FormatProfile(V.jpegBaseline)];
-private immutable pngProfiles = [FormatProfile(V.pngNonInterlaced)];
+static if (tiffEnabled)
+{
+    static if (jpegEnabled)
+        private immutable tiffEncodings = [E.uncompressed, E.deflate, E.packBits,
+            E.lzw, E.baselineJpeg];
+    else
+        private immutable tiffEncodings = [E.uncompressed, E.deflate, E.packBits, E.lzw];
+    private immutable tiffReadProfiles = [
+        FormatProfile(V.tiffStrips, tiffEncodings), FormatProfile(V.tiffTiles, tiffEncodings)];
+    private immutable tiffStripWriteProfiles = [
+        FormatProfile(V.tiffStrips, [E.uncompressed])];
+    private immutable bigTiffWriteProfiles = [
+        FormatProfile(V.tiffStrips, [E.uncompressed]), FormatProfile(V.tiffTiles, tiffEncodings)];
+    private immutable FormatCapabilities tiffRead = FormatCapabilities(
+        tiffReadProfiles, [L.interleaved], [8, 16],
+        [M.tiffTags, M.geoKeyDirectory, M.geoAffineTags, M.noDataAscii, M.subIfdPresence,
+            M.iptc, M.xmp, M.icc, M.opaqueMetadata, M.alphaSignal, M.cfaSignal],
+        FormatByteAccess.rangedSource, FormatRegionAccess.tiffBlocks);
 
+    private immutable FormatCapabilities tiffWrite = FormatCapabilities(
+        tiffStripWriteProfiles, [L.interleaved], [8, 16], [M.geoKeyDirectory, M.noDataAscii],
+        FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+
+    private immutable FormatCapabilities bigTiffWrite = FormatCapabilities(
+        bigTiffWriteProfiles, [L.interleaved], [8, 16], [M.geoKeyDirectory, M.noDataAscii],
+        FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+}
+static if (jpegEnabled)
+{
+    import compression.jpeg : JpegLimits = Limits;
+    private immutable jpegProfiles = [FormatProfile(V.jpegBaseline)];
+
+    private immutable FormatCapabilities jpegRead = FormatCapabilities(
+        jpegProfiles, [L.interleaved, L.planar], [8],
+        [M.exif, M.icc, M.jpegComponentSignal, M.iptc, M.xmp, M.opaqueMetadata],
+        FormatByteAccess.inputSlice, FormatRegionAccess.jpegSequential,
+        JpegLimits.init.maxPixels, JpegLimits.init.maxFileBytes);
+
+    private immutable FormatCapabilities jpegWrite = FormatCapabilities(
+        jpegProfiles, [L.interleaved], [8], [M.exif, M.icc], FormatByteAccess.byteSink,
+        FormatRegionAccess.none, JpegLimits.init.maxPixels, 0, true);
+}
 package enum pngDefaultMaximumPixels = 64 * 1024 * 1024;
 package immutable ubyte[8] pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 
-private immutable FormatCapabilities tiffRead = FormatCapabilities(
-    tiffReadProfiles, [L.interleaved], [8, 16],
-    [M.tiffTags, M.geoKeyDirectory, M.geoAffineTags, M.noDataAscii, M.subIfdPresence,
-        M.iptc, M.xmp, M.icc, M.opaqueMetadata, M.alphaSignal, M.cfaSignal],
-    FormatByteAccess.rangedSource, FormatRegionAccess.tiffBlocks);
+static if (pngEnabled)
+{
+    private immutable pngProfiles = [FormatProfile(V.pngNonInterlaced)];
 
-private immutable FormatCapabilities tiffWrite = FormatCapabilities(
-    tiffStripWriteProfiles, [L.interleaved], [8, 16], [M.geoKeyDirectory, M.noDataAscii],
-    FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+    private immutable FormatCapabilities pngRead = FormatCapabilities(
+        pngProfiles, [L.interleaved, L.packedGray, L.paletteIndices], [1, 2, 4, 8, 16],
+        [M.pngText, M.pngPalette, M.exif, M.icc, M.xmp, M.iptc, M.opaqueMetadata, M.alphaSignal],
+        FormatByteAccess.inputSlice, FormatRegionAccess.none,
+        pngDefaultMaximumPixels);
 
-private immutable FormatCapabilities bigTiffWrite = FormatCapabilities(
-    bigTiffWriteProfiles, [L.interleaved], [8, 16], [M.geoKeyDirectory, M.noDataAscii],
-    FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
-
-private immutable FormatCapabilities jpegRead = FormatCapabilities(
-    jpegProfiles, [L.interleaved, L.planar], [8],
-    [M.exif, M.icc, M.jpegComponentSignal, M.iptc, M.xmp, M.opaqueMetadata],
-    FormatByteAccess.inputSlice, FormatRegionAccess.jpegSequential,
-    JpegLimits.init.maxPixels, JpegLimits.init.maxFileBytes);
-
-private immutable FormatCapabilities jpegWrite = FormatCapabilities(
-    jpegProfiles, [L.interleaved], [8], [M.exif, M.icc], FormatByteAccess.byteSink,
-    FormatRegionAccess.none, JpegLimits.init.maxPixels, 0, true);
-
-private immutable FormatCapabilities pngRead = FormatCapabilities(
-    pngProfiles, [L.interleaved, L.packedGray, L.paletteIndices], [1, 2, 4, 8, 16],
-    [M.pngText, M.pngPalette, M.exif, M.icc, M.xmp, M.iptc, M.opaqueMetadata, M.alphaSignal],
-    FormatByteAccess.inputSlice, FormatRegionAccess.none,
-    pngDefaultMaximumPixels);
-
-private immutable FormatCapabilities pngWrite = FormatCapabilities(
-    pngProfiles, [L.interleaved, L.packedGray, L.paletteIndices], [1, 2, 4, 8, 16],
-    [M.pngPalette, M.pngText], FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+    private immutable FormatCapabilities pngWrite = FormatCapabilities(
+        pngProfiles, [L.interleaved, L.packedGray, L.paletteIndices], [1, 2, 4, 8, 16],
+        [M.pngPalette, M.pngText], FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+}
 
 /** Discover current built-in format-specific codec capabilities.
     These describe the bounded codecs, independently of dispatch via
     $(D writeImage). The arrays are immutable and may be retained.
-    Unknown formats and invalid directions return an unavailable descriptor.
+    Unknown formats, disabled codecs and invalid directions return an unavailable descriptor.
 
     Examples:
     ---
@@ -190,11 +202,40 @@ FormatCapabilities formatCapabilities(ImageFormat format, ImageIODirection direc
     const reading = direction == ImageIODirection.read;
     switch (format)
     {
-        case ImageFormat.tiff: return reading ? tiffRead : tiffWrite;
-        case ImageFormat.bigTiff: return reading ? tiffRead : bigTiffWrite;
-        case ImageFormat.jpeg: return reading ? jpegRead : jpegWrite;
-        case ImageFormat.png: return reading ? pngRead : pngWrite;
+        static if (tiffEnabled)
+        {
+            case ImageFormat.tiff: return reading ? tiffRead : tiffWrite;
+            case ImageFormat.bigTiff: return reading ? tiffRead : bigTiffWrite;
+        }
+        static if (jpegEnabled)
+        {
+            case ImageFormat.jpeg: return reading ? jpegRead : jpegWrite;
+        }
+        static if (pngEnabled)
+        {
+            case ImageFormat.png: return reading ? pngRead : pngWrite;
+        }
         default: return FormatCapabilities.init;
+    }
+}
+
+package bool isCodecDisabled(ImageFormat format) @safe pure nothrow @nogc
+{
+    switch (format)
+    {
+        static if (!tiffEnabled)
+        {
+            case ImageFormat.tiff, ImageFormat.bigTiff: return true;
+        }
+        static if (!pngEnabled)
+        {
+            case ImageFormat.png: return true;
+        }
+        static if (!jpegEnabled)
+        {
+            case ImageFormat.jpeg: return true;
+        }
+        default: return false;
     }
 }
 
@@ -356,7 +397,8 @@ package FormatProbeResult probeImageBytes(scope const(ubyte)[] bytes,
     {
         foreach (direction; [ImageIODirection.read, ImageIODirection.write])
             assert(probeImageFormat(new MemorySource(prefix), direction)
-                == FormatProbeResult(formats[i], S.recognized));
+                == FormatProbeResult(formats[i], formatCapabilities(formats[i], direction).available
+                    ? S.recognized : S.unavailable));
         foreach (length; 1 .. prefix.length)
         {
             const result = probeImageFormat(new MemorySource(prefix[0 .. length]));
@@ -421,7 +463,8 @@ package FormatProbeResult probeImageBytes(scope const(ubyte)[] bytes,
     }
 
     auto source = new PrefixSource;
-    assert(probeImageFormat(source).status == FormatProbeStatus.recognized);
+    assert(probeImageFormat(source).status == (tiffEnabled
+        ? FormatProbeStatus.recognized : FormatProbeStatus.unavailable));
     assert(source.requests == 2);
     source.requests = 0;
     source.failureOffset = 8;
@@ -435,6 +478,7 @@ package FormatProbeResult probeImageBytes(scope const(ubyte)[] bytes,
     assert(source.requests == 1);
 }
 
+static if (tiffEnabled && pngEnabled && jpegEnabled)
 @safe unittest
 {
     import std.algorithm.searching : canFind;

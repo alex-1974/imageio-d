@@ -1,6 +1,10 @@
 /** BigTIFF writer for uncompressed chunky UInt8/UInt16 strips. */
 module imageio.tiff_big_write;
 
+import imageio.core.selection : tiffEnabled;
+
+static if (tiffEnabled):
+
 import transport : ByteSink;
 import imageio.io : ImageWriteError, ImageWriteOptions, ImageWriteResult,
     MetadataDisposition, mapSinkFailure;

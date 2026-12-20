@@ -66,13 +66,32 @@ Use `supports` to check a variant. For example, JPEG progressive and PNG
 Adam7 return false. Capability descriptors show the applicable default
 pixel/input limits and availability of an output byte-budget option.
 A zero limit means there is no common default for the reported paths.
-All four containers in the current package have at least one path in each
-direction.
+The default build supplies at least one path in each direction for all
+four containers.
 
 Existing TIFF callers can keep using `imageio.tiff.detectFormat`, which
 reports classic TIFF and BigTIFF as `ImageFormat.tiff`. The neutral probe
 reports them separately. `ImageFormat` is re-exported by `imageio.tiff`;
 exhaustive switches on it should account for the added enum values.
+
+## Compile-time codec selection
+
+The default DUB configuration `library` includes TIFF, PNG and JPEG.
+Library consumers can select a smaller profile in their own DUB manifest:
+
+```sdl
+dependency "imageio-d" path="../imageio-d"
+subConfiguration "imageio-d" "png-only"
+```
+
+The selection profiles are `tiff-only`, `png-only`, `jpeg-only`,
+`tiff-png`, `tiff-jpeg` and `png-jpeg`. Signature probing still identifies
+disabled formats and reports `FormatProbeStatus.unavailable`. The neutral
+read and write facade reports `unsupportedFormat` for a disabled codec.
+JPEG compression inside TIFF requires both the TIFF and JPEG families.
+
+See the [codec selection contract and measurements](docs/codec-selection.md)
+for compatibility, capability and linked-code details.
 
 ## Common read and write API
 

@@ -7,16 +7,14 @@
  */
 module imageio.tiff_write;
 
-import std.algorithm.searching : canFind;
 import transport : ByteSink;
 import compression.jpeg : Sampling;
-import imageio.format : ImageFormat;
-import imageio.jpeg_io : JpegWriteInfo, JpegWriteMetadata, writeBaselineJpeg;
-import imageio.png_write : PngWriteInfo, writePng;
+import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled;
+import imageio.format : ImageFormat, isCodecDisabled;
+import imageio.jpeg_io : JpegWriteMetadata;
 import imageio.region : ByteOrder, SourceModel;
 import imageio.io : ImageWriteError, ImageWriteOptions, ImageWriteResult,
-    ImageWriteFormat, ImageWriteRequest, MetadataDisposition, MetadataPolicy, mapSinkFailure,
-    writeAtomically;
+    ImageWriteFormat, ImageWriteRequest, MetadataDisposition, MetadataPolicy, writeAtomically;
 
 struct TiffWriteInfo
 {
@@ -49,171 +47,177 @@ struct TiffWriteRequirements
     { return error == ImageWriteError.none; }
 }
 
-private void put16(scope ubyte[] output, size_t p, ushort value)
-@safe pure nothrow @nogc
-{ output[p] = cast(ubyte)value; output[p + 1] = cast(ubyte)(value >> 8); }
-
-private void put32(scope ubyte[] output, size_t p, uint value)
-@safe pure nothrow @nogc
-{ put16(output, p, cast(ushort)value); put16(output, p + 2, cast(ushort)(value >> 16)); }
-
-TiffWriteRequirements tiffWriteRequirements(TiffWriteInfo info,
-    scope TiffWriteMetadata metadata = TiffWriteMetadata.init)
-@safe pure nothrow @nogc
+static if (tiffEnabled)
 {
-    if (info.width == 0 || info.height == 0 || info.channels < 1
-        || info.channels > 4 || (info.sampleBytes != 1 && info.sampleBytes != 2))
-        return TiffWriteRequirements(ImageWriteError.unsupportedRepresentation);
-    const pixelBytes = cast(size_t)info.channels * info.sampleBytes;
-    if (info.width > size_t.max / pixelBytes)
-        return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
-    const rowBytes = cast(size_t)info.width * pixelBytes;
-    const rowsPerStrip = info.rowsPerStrip == 0 ? info.height : info.rowsPerStrip;
-    if (rowsPerStrip == 0 || rowsPerStrip > info.height)
-        return TiffWriteRequirements(ImageWriteError.unsupportedRepresentation);
-    const stripCount = (info.height - 1) / rowsPerStrip + 1;
-    const baseEntries = info.channels == 2 || info.channels == 4 ? 11U : 10U;
-    const entries = baseEntries + (metadata.noDataAscii.length != 0 ? 1U : 0U)
-        + (metadata.geoKeyDirectory.length != 0 ? 1U : 0U);
-    const ifdEnd = 8 + 2 + entries * 12 + 4;
-    const bitsBytes = info.channels > 2 ? info.channels * 2U : 0U;
-    const stripOffsetsOffset = ifdEnd + bitsBytes;
-    if (stripCount > (size_t.max - stripOffsetsOffset) / 8
-        || metadata.noDataAscii.length >= uint.max
-        || metadata.geoKeyDirectory.length > uint.max / 2)
-        return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
-    const stripCountsOffset = stripOffsetsOffset + cast(size_t)stripCount * 4;
-    const metadataStart = stripCountsOffset + cast(size_t)stripCount * 4;
-    const noDataLength = metadata.noDataAscii.length == 0 ? 0
-        : metadata.noDataAscii.length + 1;
-    const geoKeyLength = metadata.geoKeyDirectory.length * 2;
-    const externalNoData = noDataLength > 4 ? noDataLength : 0;
-    const externalGeoKeys = geoKeyLength > 4 ? geoKeyLength : 0;
-    if (metadataStart > uint.max || externalNoData > uint.max - metadataStart
-        || externalGeoKeys > uint.max - metadataStart - externalNoData)
-        return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
-    // The value field ends just before the next entry or the next-IFD pointer.
-    const lastValueField = ifdEnd - 8;
-    const noDataOffset = noDataLength == 0 ? 0
-        : externalNoData != 0 ? metadataStart : lastValueField;
-    const geoKeyOffset = geoKeyLength == 0 ? 0
-        : externalGeoKeys != 0 ? metadataStart + externalNoData
-        : lastValueField - (noDataLength != 0 ? 12 : 0);
-    const pixelOffset = metadataStart + externalNoData + externalGeoKeys;
-    if (info.height > (uint.max - pixelOffset) / rowBytes)
-        return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
-    const pixelTotal = cast(size_t)info.height * rowBytes;
-    return TiffWriteRequirements(ImageWriteError.none, rowBytes,
-        pixelOffset + pixelTotal, pixelOffset, noDataOffset, geoKeyOffset,
-        stripOffsetsOffset, stripCountsOffset, stripCount);
-}
+    import std.algorithm.searching : canFind;
+    import imageio.io : mapSinkFailure;
 
-private void entry(scope ubyte[] output, ref size_t p, ushort tag, ushort kind,
-    uint count, uint value) @safe pure nothrow @nogc
-{
-    put16(output, p, tag); put16(output, p + 2, kind);
-    put32(output, p + 4, count); put32(output, p + 8, value); p += 12;
-}
+    private void put16(scope ubyte[] output, size_t p, ushort value)
+    @safe pure nothrow @nogc
+    { output[p] = cast(ubyte)value; output[p + 1] = cast(ubyte)(value >> 8); }
 
-private void encodeClassicTiff(TiffWriteInfo info, scope TiffWriteMetadata metadata,
-    scope const(ubyte)[] source, size_t rowStride, scope ubyte[] output,
-    TiffWriteRequirements req)
-@safe pure nothrow @nogc
-{
-    output[0 .. req.fileBytes] = 0;
-    output[0] = 'I'; output[1] = 'I'; put16(output, 2, 42); put32(output, 4, 8);
-    const baseEntries = info.channels == 2 || info.channels == 4 ? 11U : 10U;
-    const entries = baseEntries + (metadata.noDataAscii.length != 0 ? 1U : 0U)
-        + (metadata.geoKeyDirectory.length != 0 ? 1U : 0U);
-    put16(output, 8, cast(ushort)entries); size_t p = 10;
-    const bits = cast(uint)info.sampleBytes * 8;
-    const bitsOffset = 8 + 2 + entries * 12 + 4;
-    entry(output, p, 256, 4, 1, info.width); entry(output, p, 257, 4, 1, info.height);
-    entry(output, p, 258, 3, info.channels,
-        info.channels == 1 ? bits : info.channels == 2 ? bits | (bits << 16)
-        : cast(uint)bitsOffset);
-    entry(output, p, 259, 3, 1, 1);
-    entry(output, p, 262, 3, 1, info.channels <= 2 ? 1U : 2U);
-    entry(output, p, 273, 4, req.stripCount,
-        req.stripCount == 1 ? cast(uint)req.pixelOffset
-            : cast(uint)req.stripOffsetsOffset);
-    const rowsPerStrip = info.rowsPerStrip == 0 ? info.height : info.rowsPerStrip;
-    entry(output, p, 277, 3, 1, info.channels);
-    entry(output, p, 278, 4, 1, rowsPerStrip);
-    entry(output, p, 279, 4, req.stripCount,
-        req.stripCount == 1 ? cast(uint)(req.rowBytes * info.height)
-            : cast(uint)req.stripCountsOffset);
-    entry(output, p, 284, 3, 1, 1);
-    if (info.channels == 2 || info.channels == 4)
-        entry(output, p, 338, 3, 1, 2);
-    if (metadata.geoKeyDirectory.length != 0)
-        entry(output, p, 34735, 3, cast(uint)metadata.geoKeyDirectory.length,
-            metadata.geoKeyDirectory.length > 2 ? cast(uint)req.geoKeyOffset : 0);
-    if (metadata.noDataAscii.length != 0)
-        entry(output, p, 42113, 2, cast(uint)(metadata.noDataAscii.length + 1),
-            metadata.noDataAscii.length > 3 ? cast(uint)req.noDataOffset : 0);
-    put32(output, p, 0);
-    foreach (uint strip; 0 .. req.stripCount)
+    private void put32(scope ubyte[] output, size_t p, uint value)
+    @safe pure nothrow @nogc
+    { put16(output, p, cast(ushort)value); put16(output, p + 2, cast(ushort)(value >> 16)); }
+
+    TiffWriteRequirements tiffWriteRequirements(TiffWriteInfo info,
+        scope TiffWriteMetadata metadata = TiffWriteMetadata.init)
+    @safe pure nothrow @nogc
     {
-        const firstRow = cast(size_t)strip * rowsPerStrip;
-        const remaining = info.height - firstRow;
-        const rows = rowsPerStrip > remaining ? remaining : rowsPerStrip;
-        put32(output, req.stripOffsetsOffset + strip * 4,
-            cast(uint)(req.pixelOffset + firstRow * req.rowBytes));
-        put32(output, req.stripCountsOffset + strip * 4,
-            cast(uint)(rows * req.rowBytes));
+        if (info.width == 0 || info.height == 0 || info.channels < 1
+            || info.channels > 4 || (info.sampleBytes != 1 && info.sampleBytes != 2))
+            return TiffWriteRequirements(ImageWriteError.unsupportedRepresentation);
+        const pixelBytes = cast(size_t)info.channels * info.sampleBytes;
+        if (info.width > size_t.max / pixelBytes)
+            return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
+        const rowBytes = cast(size_t)info.width * pixelBytes;
+        const rowsPerStrip = info.rowsPerStrip == 0 ? info.height : info.rowsPerStrip;
+        if (rowsPerStrip == 0 || rowsPerStrip > info.height)
+            return TiffWriteRequirements(ImageWriteError.unsupportedRepresentation);
+        const stripCount = (info.height - 1) / rowsPerStrip + 1;
+        const baseEntries = info.channels == 2 || info.channels == 4 ? 11U : 10U;
+        const entries = baseEntries + (metadata.noDataAscii.length != 0 ? 1U : 0U)
+            + (metadata.geoKeyDirectory.length != 0 ? 1U : 0U);
+        const ifdEnd = 8 + 2 + entries * 12 + 4;
+        const bitsBytes = info.channels > 2 ? info.channels * 2U : 0U;
+        const stripOffsetsOffset = ifdEnd + bitsBytes;
+        if (stripCount > (size_t.max - stripOffsetsOffset) / 8
+            || metadata.noDataAscii.length >= uint.max
+            || metadata.geoKeyDirectory.length > uint.max / 2)
+            return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
+        const stripCountsOffset = stripOffsetsOffset + cast(size_t)stripCount * 4;
+        const metadataStart = stripCountsOffset + cast(size_t)stripCount * 4;
+        const noDataLength = metadata.noDataAscii.length == 0 ? 0
+            : metadata.noDataAscii.length + 1;
+        const geoKeyLength = metadata.geoKeyDirectory.length * 2;
+        const externalNoData = noDataLength > 4 ? noDataLength : 0;
+        const externalGeoKeys = geoKeyLength > 4 ? geoKeyLength : 0;
+        if (metadataStart > uint.max || externalNoData > uint.max - metadataStart
+            || externalGeoKeys > uint.max - metadataStart - externalNoData)
+            return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
+        // The value field ends just before the next entry or the next-IFD pointer.
+        const lastValueField = ifdEnd - 8;
+        const noDataOffset = noDataLength == 0 ? 0
+            : externalNoData != 0 ? metadataStart : lastValueField;
+        const geoKeyOffset = geoKeyLength == 0 ? 0
+            : externalGeoKeys != 0 ? metadataStart + externalNoData
+            : lastValueField - (noDataLength != 0 ? 12 : 0);
+        const pixelOffset = metadataStart + externalNoData + externalGeoKeys;
+        if (info.height > (uint.max - pixelOffset) / rowBytes)
+            return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
+        const pixelTotal = cast(size_t)info.height * rowBytes;
+        return TiffWriteRequirements(ImageWriteError.none, rowBytes,
+            pixelOffset + pixelTotal, pixelOffset, noDataOffset, geoKeyOffset,
+            stripOffsetsOffset, stripCountsOffset, stripCount);
     }
-    if (info.channels > 2)
-        foreach (size_t i; 0 .. info.channels) put16(output, bitsOffset + i * 2, cast(ushort)bits);
-    if (metadata.noDataAscii.length != 0)
+
+    private void entry(scope ubyte[] output, ref size_t p, ushort tag, ushort kind,
+        uint count, uint value) @safe pure nothrow @nogc
     {
-        output[req.noDataOffset .. req.noDataOffset + metadata.noDataAscii.length] =
-            metadata.noDataAscii;
-        output[req.noDataOffset + metadata.noDataAscii.length] = 0;
+        put16(output, p, tag); put16(output, p + 2, kind);
+        put32(output, p + 4, count); put32(output, p + 8, value); p += 12;
     }
-    if (metadata.geoKeyDirectory.length != 0)
-        foreach (size_t i; 0 .. metadata.geoKeyDirectory.length)
-            put16(output, req.geoKeyOffset + i * 2, metadata.geoKeyDirectory[i]);
-    foreach (size_t y; 0 .. info.height)
-        output[req.pixelOffset + y * req.rowBytes .. req.pixelOffset + (y + 1) * req.rowBytes] =
-            source[y * rowStride .. y * rowStride + req.rowBytes];
-}
 
-/** Encode the qualified classic-TIFF subset into a caller-owned sink. */
-ImageWriteResult writeClassicTiff(ByteSink sink, TiffWriteInfo info,
-    scope const(ubyte)[] source, size_t rowStride,
-    ImageWriteOptions options = ImageWriteOptions.init,
-    scope TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
-{
-    auto req = tiffWriteRequirements(info, metadata);
-    if (!req.valid) return ImageWriteResult(req.error);
-    if (rowStride < req.rowBytes || (info.height > 1
-        && rowStride > (size_t.max - req.rowBytes) / (info.height - 1))
-        || cast(size_t)(info.height - 1) * rowStride + req.rowBytes > source.length)
-        return ImageWriteResult(ImageWriteError.truncatedInput);
-    if (req.fileBytes > options.maximumOutputBytes)
-        return ImageWriteResult(ImageWriteError.outputLimitExceeded);
-    auto encoded = new ubyte[](req.fileBytes);
-    encodeClassicTiff(info, metadata, source, rowStride, encoded, req);
-    auto written = sink.write(encoded[]);
-    if (written.hasError) return mapSinkFailure(written.error().bytesWritten, written.error().kind);
-    if (written.value().bytesWritten != encoded.length)
-        return ImageWriteResult(ImageWriteError.sinkFailure, written.value().bytesWritten);
-    const hasMetadata = metadata.noDataAscii.length != 0
-        || metadata.geoKeyDirectory.length != 0;
-    return ImageWriteResult(ImageWriteError.none, encoded.length,
-        hasMetadata ? MetadataDisposition.preserved : MetadataDisposition.notApplicable);
-}
+    private void encodeClassicTiff(TiffWriteInfo info, scope TiffWriteMetadata metadata,
+        scope const(ubyte)[] source, size_t rowStride, scope ubyte[] output,
+        TiffWriteRequirements req)
+    @safe pure nothrow @nogc
+    {
+        output[0 .. req.fileBytes] = 0;
+        output[0] = 'I'; output[1] = 'I'; put16(output, 2, 42); put32(output, 4, 8);
+        const baseEntries = info.channels == 2 || info.channels == 4 ? 11U : 10U;
+        const entries = baseEntries + (metadata.noDataAscii.length != 0 ? 1U : 0U)
+            + (metadata.geoKeyDirectory.length != 0 ? 1U : 0U);
+        put16(output, 8, cast(ushort)entries); size_t p = 10;
+        const bits = cast(uint)info.sampleBytes * 8;
+        const bitsOffset = 8 + 2 + entries * 12 + 4;
+        entry(output, p, 256, 4, 1, info.width); entry(output, p, 257, 4, 1, info.height);
+        entry(output, p, 258, 3, info.channels,
+            info.channels == 1 ? bits : info.channels == 2 ? bits | (bits << 16)
+            : cast(uint)bitsOffset);
+        entry(output, p, 259, 3, 1, 1);
+        entry(output, p, 262, 3, 1, info.channels <= 2 ? 1U : 2U);
+        entry(output, p, 273, 4, req.stripCount,
+            req.stripCount == 1 ? cast(uint)req.pixelOffset
+                : cast(uint)req.stripOffsetsOffset);
+        const rowsPerStrip = info.rowsPerStrip == 0 ? info.height : info.rowsPerStrip;
+        entry(output, p, 277, 3, 1, info.channels);
+        entry(output, p, 278, 4, 1, rowsPerStrip);
+        entry(output, p, 279, 4, req.stripCount,
+            req.stripCount == 1 ? cast(uint)(req.rowBytes * info.height)
+                : cast(uint)req.stripCountsOffset);
+        entry(output, p, 284, 3, 1, 1);
+        if (info.channels == 2 || info.channels == 4)
+            entry(output, p, 338, 3, 1, 2);
+        if (metadata.geoKeyDirectory.length != 0)
+            entry(output, p, 34735, 3, cast(uint)metadata.geoKeyDirectory.length,
+                metadata.geoKeyDirectory.length > 2 ? cast(uint)req.geoKeyOffset : 0);
+        if (metadata.noDataAscii.length != 0)
+            entry(output, p, 42113, 2, cast(uint)(metadata.noDataAscii.length + 1),
+                metadata.noDataAscii.length > 3 ? cast(uint)req.noDataOffset : 0);
+        put32(output, p, 0);
+        foreach (uint strip; 0 .. req.stripCount)
+        {
+            const firstRow = cast(size_t)strip * rowsPerStrip;
+            const remaining = info.height - firstRow;
+            const rows = rowsPerStrip > remaining ? remaining : rowsPerStrip;
+            put32(output, req.stripOffsetsOffset + strip * 4,
+                cast(uint)(req.pixelOffset + firstRow * req.rowBytes));
+            put32(output, req.stripCountsOffset + strip * 4,
+                cast(uint)(rows * req.rowBytes));
+        }
+        if (info.channels > 2)
+            foreach (size_t i; 0 .. info.channels) put16(output, bitsOffset + i * 2, cast(ushort)bits);
+        if (metadata.noDataAscii.length != 0)
+        {
+            output[req.noDataOffset .. req.noDataOffset + metadata.noDataAscii.length] =
+                metadata.noDataAscii;
+            output[req.noDataOffset + metadata.noDataAscii.length] = 0;
+        }
+        if (metadata.geoKeyDirectory.length != 0)
+            foreach (size_t i; 0 .. metadata.geoKeyDirectory.length)
+                put16(output, req.geoKeyOffset + i * 2, metadata.geoKeyDirectory[i]);
+        foreach (size_t y; 0 .. info.height)
+            output[req.pixelOffset + y * req.rowBytes .. req.pixelOffset + (y + 1) * req.rowBytes] =
+                source[y * rowStride .. y * rowStride + req.rowBytes];
+    }
 
-/** Atomically write the bounded classic-TIFF subset to a filesystem path. */
-ImageWriteResult writeClassicTiffFile(string path, TiffWriteInfo info,
-    scope const(ubyte)[] source, size_t rowStride,
-    ImageWriteOptions options = ImageWriteOptions.init,
-    scope TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
-{
-    return writeAtomically(path, (ByteSink sink) @safe {
-        return writeClassicTiff(sink, info, source, rowStride, options, metadata);
-    });
+    /** Encode the qualified classic-TIFF subset into a caller-owned sink. */
+    ImageWriteResult writeClassicTiff(ByteSink sink, TiffWriteInfo info,
+        scope const(ubyte)[] source, size_t rowStride,
+        ImageWriteOptions options = ImageWriteOptions.init,
+        scope TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
+    {
+        auto req = tiffWriteRequirements(info, metadata);
+        if (!req.valid) return ImageWriteResult(req.error);
+        if (rowStride < req.rowBytes || (info.height > 1
+            && rowStride > (size_t.max - req.rowBytes) / (info.height - 1))
+            || cast(size_t)(info.height - 1) * rowStride + req.rowBytes > source.length)
+            return ImageWriteResult(ImageWriteError.truncatedInput);
+        if (req.fileBytes > options.maximumOutputBytes)
+            return ImageWriteResult(ImageWriteError.outputLimitExceeded);
+        auto encoded = new ubyte[](req.fileBytes);
+        encodeClassicTiff(info, metadata, source, rowStride, encoded, req);
+        auto written = sink.write(encoded[]);
+        if (written.hasError) return mapSinkFailure(written.error().bytesWritten, written.error().kind);
+        if (written.value().bytesWritten != encoded.length)
+            return ImageWriteResult(ImageWriteError.sinkFailure, written.value().bytesWritten);
+        const hasMetadata = metadata.noDataAscii.length != 0
+            || metadata.geoKeyDirectory.length != 0;
+        return ImageWriteResult(ImageWriteError.none, encoded.length,
+            hasMetadata ? MetadataDisposition.preserved : MetadataDisposition.notApplicable);
+    }
+
+    /** Atomically write the bounded classic-TIFF subset to a filesystem path. */
+    ImageWriteResult writeClassicTiffFile(string path, TiffWriteInfo info,
+        scope const(ubyte)[] source, size_t rowStride,
+        ImageWriteOptions options = ImageWriteOptions.init,
+        scope TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
+    {
+        return writeAtomically(path, (ByteSink sink) @safe {
+            return writeClassicTiff(sink, info, source, rowStride, options, metadata);
+        });
+    }
 }
 
 /** Format-neutral bounded writer entry point. */
@@ -222,19 +226,24 @@ ImageWriteResult writeImage(ByteSink sink, ImageWriteRequest request,
 {
     if (request.format != ImageWriteFormat.tiff)
         return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
-    return writeClassicTiff(sink,
-        TiffWriteInfo(request.width, request.height, request.channels,
-            request.sampleBytes, request.rowsPerStrip), request.source,
-        request.rowStride, options);
+    static if (tiffEnabled)
+        return writeClassicTiff(sink,
+            TiffWriteInfo(request.width, request.height, request.channels,
+                request.sampleBytes, request.rowsPerStrip), request.source, request.rowStride, options);
+    else
+        return ImageWriteResult(ImageWriteError.unsupportedFormat);
 }
 
 /** Format-neutral bounded writer entry point with atomic file publication. */
 ImageWriteResult writeImageFile(string path, ImageWriteRequest request,
     ImageWriteOptions options = ImageWriteOptions.init) @safe
 {
-    return writeAtomically(path, (ByteSink sink) @safe {
-        return writeImage(sink, request, options);
-    });
+    static if (tiffEnabled)
+        return writeAtomically(path, (ByteSink sink) @safe {
+            return writeImage(sink, request, options);
+        });
+    else
+        return writeImage(null, request, options);
 }
 
 /** Native input for a common encoder call.
@@ -304,6 +313,8 @@ ImageWriteResult writeImage(ByteSink sink, ImageEncodeRequest request,
     scope const(ubyte)[] pixels, size_t rowStride,
     scope ImageEncodeOptions options = ImageEncodeOptions.init) @safe
 {
+    if (isCodecDisabled(request.format))
+        return ImageWriteResult(ImageWriteError.unsupportedFormat);
     if (sink is null)
         return ImageWriteResult(ImageWriteError.sinkFailure);
     if (options.hasUnmappedMetadata && options.sharedOptions.metadata == MetadataPolicy.rejectLoss)
@@ -324,6 +335,8 @@ ImageWriteResult writeImageFile(string path, ImageEncodeRequest request,
     scope const(ubyte)[] pixels, size_t rowStride,
     scope ImageEncodeOptions options = ImageEncodeOptions.init) @safe
 {
+    if (isCodecDisabled(request.format))
+        return ImageWriteResult(ImageWriteError.unsupportedFormat);
     return writeAtomically(path, (ByteSink sink) @safe {
         return writeImage(sink, request, pixels, rowStride, options);
     });
@@ -335,43 +348,30 @@ private ImageWriteResult encodeToSink(ByteSink sink, ImageEncodeRequest request,
 {
     switch (request.format)
     {
-        case ImageFormat.tiff, ImageFormat.bigTiff:
-            if ((request.bitDepth != 8 && request.bitDepth != 16)
-                || (request.bitDepth == 16 && request.byteOrder != ByteOrder.littleEndian))
-                return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
-            const info = TiffWriteInfo(request.width, request.height, request.components,
-                cast(ubyte)(request.bitDepth / 8), options.tiff.rowsPerStrip);
-            if (request.format == ImageFormat.tiff)
-                return writeClassicTiff(sink, info, pixels, rowStride, codecOptions,
-                    options.tiff.metadata);
-            import imageio.tiff_big_write : writeBigTiff;
-            return writeBigTiff(sink, info, pixels, rowStride, codecOptions, options.tiff.metadata);
-        case ImageFormat.png:
-            if (request.bitDepth == 16 && request.byteOrder != ByteOrder.bigEndian)
-                return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
-            const type = cast(ubyte)options.png.colorType;
-            const componentCounts = [1, 0, 3, 1, 2, 0, 4];
-            if (type >= componentCounts.length || request.components != componentCounts[type])
-                return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
-            const info = PngWriteInfo(request.width, request.height, request.bitDepth, type,
-                false, options.png.palette, options.png.textKeyword, options.png.textValue);
-            auto png = writePng(sink, info, pixels, rowStride, codecOptions);
-            if (png.complete && type == PngColorType.palette)
-                png.metadata = MetadataDisposition.preserved;
-            return png;
-        case ImageFormat.jpeg:
-            if (request.bitDepth != 8
-                || (request.components == 3 && request.model != SourceModel.rgb))
-                return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
-            return writeBaselineJpeg(sink, JpegWriteInfo(request.width, request.height,
-                request.components), pixels, rowStride, options.jpeg.quality,
-                options.jpeg.sampling, options.jpeg.restartInterval, codecOptions,
-                options.jpeg.metadata);
+        static if (tiffEnabled)
+        {
+            case ImageFormat.tiff, ImageFormat.bigTiff:
+                import imageio.formats.tiff.writer : encodeTiff;
+                return encodeTiff(sink, request, pixels, rowStride, options, codecOptions);
+        }
+        static if (pngEnabled)
+        {
+            case ImageFormat.png:
+                import imageio.formats.png.writer : encodePng;
+                return encodePng(sink, request, pixels, rowStride, options, codecOptions);
+        }
+        static if (jpegEnabled)
+        {
+            case ImageFormat.jpeg:
+                import imageio.formats.jpeg.writer : encodeJpeg;
+                return encodeJpeg(sink, request, pixels, rowStride, options, codecOptions);
+        }
         default:
             return ImageWriteResult(ImageWriteError.unsupportedFormat);
     }
 }
 
+static if (tiffEnabled)
 version (unittest)
 {
     @safe unittest
