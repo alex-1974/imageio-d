@@ -4,18 +4,17 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT HUP INT TERM
 
-python3 - "$build/input.raw" "$build/single-tile.raw" <<'PY'
+python3 - "$build" <<'PY'
 import pathlib, sys
-width, height, channels, sample_bytes = 19, 11, 3, 2
-mask = (1 << (8 * sample_bytes)) - 1
-data = bytearray()
-for y in range(height):
-    for x in range(width):
-        for c in range(channels):
-            data.extend(((x * 139 + y * 773 + c * 3271) & mask).to_bytes(
-                sample_bytes, "little"))
-pathlib.Path(sys.argv[1]).write_bytes(data)
-pathlib.Path(sys.argv[2]).write_bytes(bytes([76]) * (16 * 16))
+build = pathlib.Path(sys.argv[1])
+for width, name in ((19, "input.raw"), (13, "single-lossless.raw")):
+    data = bytearray()
+    for y in range(11):
+        for x in range(width):
+            for c in range(3):
+                data.extend((x * 139 + y * 773 + c * 3271).to_bytes(2, "little"))
+    (build / name).write_bytes(data)
+(build / "single-tile.raw").write_bytes(bytes([76]) * (16 * 16))
 PY
 
 for compiler in dmd ldc2; do
@@ -35,35 +34,21 @@ for compiler in dmd ldc2; do
     bigReport=$(gdalinfo "$build/big-$compiler.tif")
     echo "$bigReport" | grep -F "Size is 19, 11" >/dev/null
     echo "$bigReport" | grep -F "Type=UInt16" >/dev/null
-    "$root/imageio-public-tiff-write-consumer" 19 11 3 2 \
-        "$build/input.raw" "$build/tile-$compiler.tif" tile
-    tileReport=$(gdalinfo "$build/tile-$compiler.tif")
-    echo "$tileReport" | grep -F "Size is 19, 11" >/dev/null
-    echo "$tileReport" | grep -F "Type=UInt16" >/dev/null
-    "$root/imageio-public-tiff-write-consumer" 19 11 3 2 \
-        "$build/input.raw" "$build/tile-deflate-$compiler.tif" tile-deflate
-    deflateReport=$(gdalinfo "$build/tile-deflate-$compiler.tif")
-    echo "$deflateReport" | grep -F "Size is 19, 11" >/dev/null
-    echo "$deflateReport" | grep -F "Type=UInt16" >/dev/null
-    gdal_translate -q -of ENVI -ot UInt16 -co INTERLEAVE=BIP \
-        "$build/tile-deflate-$compiler.tif" "$build/decoded-deflate-$compiler"
-    cmp "$build/input.raw" "$build/decoded-deflate-$compiler"
-    "$root/imageio-public-tiff-write-consumer" 19 11 3 2 \
-        "$build/input.raw" "$build/tile-packbits-$compiler.tif" tile-packbits
-    packbitsReport=$(gdalinfo "$build/tile-packbits-$compiler.tif")
-    echo "$packbitsReport" | grep -F "Size is 19, 11" >/dev/null
-    echo "$packbitsReport" | grep -F "Type=UInt16" >/dev/null
-    gdal_translate -q -of ENVI -ot UInt16 -co INTERLEAVE=BIP \
-        "$build/tile-packbits-$compiler.tif" "$build/decoded-packbits-$compiler"
-    cmp "$build/input.raw" "$build/decoded-packbits-$compiler"
-    "$root/imageio-public-tiff-write-consumer" 19 11 3 2 \
-        "$build/input.raw" "$build/tile-lzw-$compiler.tif" tile-lzw
-    lzwReport=$(gdalinfo "$build/tile-lzw-$compiler.tif")
-    echo "$lzwReport" | grep -F "Size is 19, 11" >/dev/null
-    echo "$lzwReport" | grep -F "Type=UInt16" >/dev/null
-    gdal_translate -q -of ENVI -ot UInt16 -co INTERLEAVE=BIP \
-        "$build/tile-lzw-$compiler.tif" "$build/decoded-lzw-$compiler"
-    cmp "$build/input.raw" "$build/decoded-lzw-$compiler"
+    for mode in tile tile-deflate tile-packbits tile-lzw; do
+        for width in 13 19; do
+            input="$build/input.raw"
+            if [ "$width" -eq 13 ]; then input="$build/single-lossless.raw"; fi
+            output="$build/$mode-$width-$compiler"
+            "$root/imageio-public-tiff-write-consumer" "$width" 11 3 2 \
+                "$input" "$output.tif" "$mode"
+            tileReport=$(gdalinfo "$output.tif")
+            echo "$tileReport" | grep -F "Size is $width, 11" >/dev/null
+            echo "$tileReport" | grep -F "Type=UInt16" >/dev/null
+            gdal_translate -q -of ENVI -ot UInt16 -co INTERLEAVE=BIP \
+                "$output.tif" "$output.raw"
+            cmp "$input" "$output.raw"
+        done
+    done
     "$root/imageio-public-tiff-write-consumer" 19 11 3 1 \
         "$build/input.raw" "$build/tile-jpeg-$compiler.tif" tile-jpeg
     jpegReport=$(gdalinfo "$build/tile-jpeg-$compiler.tif")

@@ -4,8 +4,8 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
-- write the offset and byte count inline for single-tile JPEG-compressed
-  BigTIFF images;
+- write the offset and byte count inline for single-tile BigTIFF images
+  using uncompressed, Deflate, LZW, PackBits or JPEG tiles;
 - add DUB codec selection for TIFF, PNG and JPEG, with the full package as
   the default and explicit capability reporting for disabled codecs;
 
