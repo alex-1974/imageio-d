@@ -3,7 +3,7 @@ module imageio.png_write;
 
 import std.algorithm.searching : canFind;
 import compression.core : DecodeStatus;
-import compression.encode : encodeZlibStored, zlibStoredSize;
+import compression.encode : encodeZlibStored;
 import compression.checksum : crc32;
 import transport : ByteSink;
 import imageio.format : pngSignature;
@@ -49,7 +49,7 @@ private size_t chunk(scope ubyte[] output, size_t p, scope const(ubyte)[] type,
  * Indexed and packed samples are supported; interlaced input/output and
  * unrecognised ancillary metadata remain explicit unsupported cases.
  */
-ImageWriteResult writePng(ByteSink sink, PngWriteInfo info,
+ImageWriteResult writePng(ByteSink sink, scope PngWriteInfo info,
     scope const(ubyte)[] source, size_t rowStride,
     ImageWriteOptions options = ImageWriteOptions.init) @safe
 {
@@ -60,12 +60,13 @@ ImageWriteResult writePng(ByteSink sink, PngWriteInfo info,
             ? (info.bitDepth == 1 || info.bitDepth == 2 || info.bitDepth == 4
                 || info.bitDepth == 8)
             : (info.bitDepth == 8 || info.bitDepth == 16);
-    if (info.width == 0 || info.height == 0 || !validDepth
+    if (info.width == 0 || info.height == 0 || info.width > int.max
+        || info.height > int.max || !validDepth
         || (info.colorType != 0 && info.colorType != 2
             && info.colorType != 3 && info.colorType != 4 && info.colorType != 6))
         return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
     if (info.colorType == 3 && (info.palette.length == 0
-        || info.palette.length % 3 != 0 || info.palette.length > 256 * 3))
+        || info.palette.length % 3 != 0 || info.palette.length / 3 > (1U << info.bitDepth)))
         return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
     const hasText = info.textKeyword.length != 0 || info.textValue.length != 0;
     const hasMetadata = info.hasAncillary || hasText;
@@ -77,18 +78,28 @@ ImageWriteResult writePng(ByteSink sink, PngWriteInfo info,
         return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
     if (hasText && info.textKeyword.length == 0)
         return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
-    const rowBits = cast(size_t)info.width * channels(info.colorType) * info.bitDepth;
-    const rowBytes = (rowBits + 7) / 8;
-    if (rowStride < rowBytes || cast(size_t)(info.height - 1) * rowStride
-        + rowBytes > source.length)
+    const rowBits = cast(ulong)info.width * channels(info.colorType) * info.bitDepth;
+    const rowBytes64 = (rowBits + 7) / 8;
+    if (rowBytes64 >= size_t.max || rowBytes64 + 1 > size_t.max / info.height)
+        return ImageWriteResult(ImageWriteError.outputLimitExceeded);
+    const rowBytes = cast(size_t)rowBytes64;
+    if (rowStride < rowBytes || rowBytes > source.length
+        || info.height - 1 > (source.length - rowBytes) / rowStride)
         return ImageWriteResult(ImageWriteError.truncatedInput);
     const filteredBytes = cast(size_t)info.height * (rowBytes + 1);
-    // The released fixed-LZ encoder may need more space than the stored-block
-    // upper bound for incompressible rows; keep the full result bounded while
-    // avoiding a false complete result with a truncated IDAT stream.
+    // Capacity for the released fixed-LZ implementation. The output budget
+    // is checked against the actual encoded size, including chunk framing.
     const zlibCapacity = filteredBytes > (size_t.max - 64) / 2
         ? size_t.max : filteredBytes * 2 + 64;
-    if (zlibCapacity > options.maximumOutputBytes || zlibCapacity > uint.max - 57)
+    const paletteBytes = info.colorType == 3 ? 12 + info.palette.length : 0;
+    if (hasText && info.textValue.length > int.max - info.textKeyword.length - 1)
+        return ImageWriteResult(ImageWriteError.outputLimitExceeded);
+    const textLength = hasText ? info.textKeyword.length + 1 + info.textValue.length : 0;
+    const overhead = 57 + paletteBytes + (hasText ? 12 + textLength : 0);
+    const scratch = options.maximumScratchBytes;
+    if (overhead >= options.maximumOutputBytes || zlibCapacity > int.max
+        || filteredBytes > scratch || zlibCapacity > scratch - filteredBytes
+        || textLength > scratch - filteredBytes - zlibCapacity)
         return ImageWriteResult(ImageWriteError.outputLimitExceeded);
     auto filtered = new ubyte[](filteredBytes);
     foreach (size_t y; 0 .. info.height)
@@ -101,10 +112,9 @@ ImageWriteResult writePng(ByteSink sink, PngWriteInfo info,
     auto encoded = encodeZlibStored(filtered[], zlib[]);
     if (encoded.status != DecodeStatus.done)
         return ImageWriteResult(ImageWriteError.sourceFailure);
-    const paletteBytes = info.colorType == 3 ? 12 + info.palette.length : 0;
-    const textBytes = hasText ? 12 + info.textKeyword.length
-        + info.textValue.length + 1 : 0;
-    auto output = new ubyte[](57 + encoded.produced + paletteBytes + textBytes);
+    if (encoded.produced > options.maximumOutputBytes - overhead)
+        return ImageWriteResult(ImageWriteError.outputLimitExceeded);
+    auto output = new ubyte[](overhead + encoded.produced);
     output[0 .. 8] = pngSignature[];
     ubyte[13] ihdr; put32(ihdr[], 0, info.width); put32(ihdr[], 4, info.height);
     ihdr[8] = info.bitDepth; ihdr[9] = info.colorType;
@@ -126,8 +136,8 @@ ImageWriteResult writePng(ByteSink sink, PngWriteInfo info,
     if (written.value().bytesWritten != output.length)
         return ImageWriteResult(ImageWriteError.sinkFailure, written.value().bytesWritten);
     return ImageWriteResult(ImageWriteError.none, output.length,
-        info.hasAncillary && !hasText ? MetadataDisposition.discarded
-            : hasText ? MetadataDisposition.preserved
+        info.hasAncillary ? (hasText ? MetadataDisposition.partiallyPreserved
+            : MetadataDisposition.discarded) : hasText ? MetadataDisposition.preserved
             : MetadataDisposition.notApplicable);
 }
 

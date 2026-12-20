@@ -4,6 +4,13 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- add common inspection, owned reads and region reads, including explicit
+  sequential staging, budgets and observable ROI costs;
+- dispatch common sink and atomic file writes to TIFF, BigTIFF, PNG and JPEG
+  with native input controls and metadata dispositions;
+- decode intersecting TIFF strips once per window and enforce the PNG
+  output-byte budget including chunk framing and metadata;
+
 - describe native sample packing, byte order, alpha and storage provenance;
 - add bounded metadata catalogs and explicit payload copy, drop and reject;
 - preserve inline and out-of-line TIFF technical metadata at the correct

@@ -9,8 +9,13 @@ module imageio.tiff_write;
 
 import std.algorithm.searching : canFind;
 import transport : ByteSink;
+import compression.jpeg : Sampling;
+import imageio.format : ImageFormat;
+import imageio.jpeg_io : JpegWriteInfo, JpegWriteMetadata, writeBaselineJpeg;
+import imageio.png_write : PngWriteInfo, writePng;
+import imageio.region : ByteOrder, SourceModel;
 import imageio.io : ImageWriteError, ImageWriteOptions, ImageWriteResult,
-    ImageWriteFormat, ImageWriteRequest, MetadataDisposition, mapSinkFailure,
+    ImageWriteFormat, ImageWriteRequest, MetadataDisposition, MetadataPolicy, mapSinkFailure,
     writeAtomically;
 
 struct TiffWriteInfo
@@ -53,7 +58,7 @@ private void put32(scope ubyte[] output, size_t p, uint value)
 { put16(output, p, cast(ushort)value); put16(output, p + 2, cast(ushort)(value >> 16)); }
 
 TiffWriteRequirements tiffWriteRequirements(TiffWriteInfo info,
-    TiffWriteMetadata metadata = TiffWriteMetadata.init)
+    scope TiffWriteMetadata metadata = TiffWriteMetadata.init)
 @safe pure nothrow @nogc
 {
     if (info.width == 0 || info.height == 0 || info.channels < 1
@@ -66,20 +71,27 @@ TiffWriteRequirements tiffWriteRequirements(TiffWriteInfo info,
     const rowsPerStrip = info.rowsPerStrip == 0 ? info.height : info.rowsPerStrip;
     if (rowsPerStrip == 0 || rowsPerStrip > info.height)
         return TiffWriteRequirements(ImageWriteError.unsupportedRepresentation);
-    const stripCount = (info.height + rowsPerStrip - 1) / rowsPerStrip;
+    const stripCount = (info.height - 1) / rowsPerStrip + 1;
     const baseEntries = info.channels == 2 || info.channels == 4 ? 11U : 10U;
     const entries = baseEntries + (metadata.noDataAscii.length != 0 ? 1U : 0U)
         + (metadata.geoKeyDirectory.length != 0 ? 1U : 0U);
     const ifdEnd = 8 + 2 + entries * 12 + 4;
     const bitsBytes = info.channels > 2 ? info.channels * 2U : 0U;
     const stripOffsetsOffset = ifdEnd + bitsBytes;
-    const stripCountsOffset = stripOffsetsOffset + stripCount * 4;
-    const metadataStart = stripCountsOffset + stripCount * 4;
+    if (stripCount > (size_t.max - stripOffsetsOffset) / 8
+        || metadata.noDataAscii.length >= uint.max
+        || metadata.geoKeyDirectory.length > uint.max / 2)
+        return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
+    const stripCountsOffset = stripOffsetsOffset + cast(size_t)stripCount * 4;
+    const metadataStart = stripCountsOffset + cast(size_t)stripCount * 4;
     const noDataLength = metadata.noDataAscii.length == 0 ? 0
         : metadata.noDataAscii.length + 1;
     const geoKeyLength = metadata.geoKeyDirectory.length * 2;
     const externalNoData = noDataLength > 4 ? noDataLength : 0;
     const externalGeoKeys = geoKeyLength > 4 ? geoKeyLength : 0;
+    if (metadataStart > uint.max || externalNoData > uint.max - metadataStart
+        || externalGeoKeys > uint.max - metadataStart - externalNoData)
+        return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
     // The value field ends just before the next entry or the next-IFD pointer.
     const lastValueField = ifdEnd - 8;
     const noDataOffset = noDataLength == 0 ? 0
@@ -88,10 +100,9 @@ TiffWriteRequirements tiffWriteRequirements(TiffWriteInfo info,
         : externalGeoKeys != 0 ? metadataStart + externalNoData
         : lastValueField - (noDataLength != 0 ? 12 : 0);
     const pixelOffset = metadataStart + externalNoData + externalGeoKeys;
-    const pixelTotal = cast(size_t)info.height * rowBytes;
-    if (pixelOffset > size_t.max - pixelTotal
-        || pixelOffset + pixelTotal > uint.max)
+    if (info.height > (uint.max - pixelOffset) / rowBytes)
         return TiffWriteRequirements(ImageWriteError.outputLimitExceeded);
+    const pixelTotal = cast(size_t)info.height * rowBytes;
     return TiffWriteRequirements(ImageWriteError.none, rowBytes,
         pixelOffset + pixelTotal, pixelOffset, noDataOffset, geoKeyOffset,
         stripOffsetsOffset, stripCountsOffset, stripCount);
@@ -104,7 +115,7 @@ private void entry(scope ubyte[] output, ref size_t p, ushort tag, ushort kind,
     put32(output, p + 4, count); put32(output, p + 8, value); p += 12;
 }
 
-private void encodeClassicTiff(TiffWriteInfo info, TiffWriteMetadata metadata,
+private void encodeClassicTiff(TiffWriteInfo info, scope TiffWriteMetadata metadata,
     scope const(ubyte)[] source, size_t rowStride, scope ubyte[] output,
     TiffWriteRequirements req)
 @safe pure nothrow @nogc
@@ -145,8 +156,8 @@ private void encodeClassicTiff(TiffWriteInfo info, TiffWriteMetadata metadata,
     foreach (uint strip; 0 .. req.stripCount)
     {
         const firstRow = cast(size_t)strip * rowsPerStrip;
-        const rows = (firstRow + rowsPerStrip > info.height)
-            ? info.height - firstRow : rowsPerStrip;
+        const remaining = info.height - firstRow;
+        const rows = rowsPerStrip > remaining ? remaining : rowsPerStrip;
         put32(output, req.stripOffsetsOffset + strip * 4,
             cast(uint)(req.pixelOffset + firstRow * req.rowBytes));
         put32(output, req.stripCountsOffset + strip * 4,
@@ -172,7 +183,7 @@ private void encodeClassicTiff(TiffWriteInfo info, TiffWriteMetadata metadata,
 ImageWriteResult writeClassicTiff(ByteSink sink, TiffWriteInfo info,
     scope const(ubyte)[] source, size_t rowStride,
     ImageWriteOptions options = ImageWriteOptions.init,
-    TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
+    scope TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
 {
     auto req = tiffWriteRequirements(info, metadata);
     if (!req.valid) return ImageWriteResult(req.error);
@@ -198,7 +209,7 @@ ImageWriteResult writeClassicTiff(ByteSink sink, TiffWriteInfo info,
 ImageWriteResult writeClassicTiffFile(string path, TiffWriteInfo info,
     scope const(ubyte)[] source, size_t rowStride,
     ImageWriteOptions options = ImageWriteOptions.init,
-    TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
+    scope TiffWriteMetadata metadata = TiffWriteMetadata.init) @safe
 {
     return writeAtomically(path, (ByteSink sink) @safe {
         return writeClassicTiff(sink, info, source, rowStride, options, metadata);
@@ -224,6 +235,141 @@ ImageWriteResult writeImageFile(string path, ImageWriteRequest request,
     return writeAtomically(path, (ByteSink sink) @safe {
         return writeImage(sink, request, options);
     });
+}
+
+/** Native input for a common encoder call.
+    TIFF and PNG take interleaved byte rows or the PNG packing selected in
+    the options. UInt16 TIFF requires little-endian bytes and UInt16 PNG
+    requires big-endian bytes. JPEG takes UInt8 gray or explicit RGB rows.
+ */
+struct ImageEncodeRequest
+{
+    ImageFormat format;
+    uint width, height;
+    ubyte components = 1;
+    ubyte bitDepth = 8;
+    ByteOrder byteOrder;
+    SourceModel model; /// JPEG colour input must explicitly declare RGB.
+}
+
+/// PNG IHDR colour types used by the bounded encoder.
+enum PngColorType : ubyte { gray = 0, rgb = 2, palette = 3, grayAlpha = 4, rgba = 6 }
+
+/// Options for TIFF or BigTIFF strip encoding.
+struct TiffEncodeOptions
+{
+    uint rowsPerStrip;
+    TiffWriteMetadata metadata;
+}
+
+/// Options for native PNG rows and explicit palette/text payloads.
+struct PngEncodeOptions
+{
+    PngColorType colorType;
+    const(ubyte)[] palette;
+    const(ubyte)[] textKeyword;
+    const(ubyte)[] textValue;
+}
+
+/// JPEG encoding controls for gray or RGB rows.
+struct JpegEncodeOptions
+{
+    ubyte quality = 75;
+    Sampling sampling;
+    ushort restartInterval;
+    JpegWriteMetadata metadata;
+}
+
+/** Direction- and format-specific write options.
+    Set hasUnmappedMetadata if the source carries metadata omitted by the
+    selected writer. The shared policy rejects that loss by default, or
+    reports it explicitly when allowed. Values in the target-specific
+    metadata fields are explicit requests to encode those values.
+ */
+struct ImageEncodeOptions
+{
+    ImageWriteOptions sharedOptions;
+    bool hasUnmappedMetadata;
+    TiffEncodeOptions tiff;
+    PngEncodeOptions png;
+    JpegEncodeOptions jpeg;
+}
+
+/** Encode to a sink with explicit format, native layout and metadata policy.
+    TIFF/BigTIFF in this overload write uncompressed strips. The tiled
+    BigTIFF encoders remain available separately. The sink may already
+    have accepted a prefix on I/O failure; pixels and options are call-scoped.
+ */
+ImageWriteResult writeImage(ByteSink sink, ImageEncodeRequest request,
+    scope const(ubyte)[] pixels, size_t rowStride,
+    scope ImageEncodeOptions options = ImageEncodeOptions.init) @safe
+{
+    if (sink is null)
+        return ImageWriteResult(ImageWriteError.sinkFailure);
+    if (options.hasUnmappedMetadata && options.sharedOptions.metadata == MetadataPolicy.rejectLoss)
+        return ImageWriteResult(ImageWriteError.metadataRejected);
+    auto codecOptions = options.sharedOptions;
+    // Explicit target metadata is allowed. Unmapped source metadata has
+    // already been checked above and is reported on a complete encode.
+    codecOptions.metadata = MetadataPolicy.allowLoss;
+    auto result = encodeToSink(sink, request, pixels, rowStride, options, codecOptions);
+    if (result.complete && options.hasUnmappedMetadata)
+        result.metadata = result.metadata == MetadataDisposition.preserved
+            ? MetadataDisposition.partiallyPreserved : MetadataDisposition.discarded;
+    return result;
+}
+
+/// Encode via the same sink dispatch and publish the file atomically.
+ImageWriteResult writeImageFile(string path, ImageEncodeRequest request,
+    scope const(ubyte)[] pixels, size_t rowStride,
+    scope ImageEncodeOptions options = ImageEncodeOptions.init) @safe
+{
+    return writeAtomically(path, (ByteSink sink) @safe {
+        return writeImage(sink, request, pixels, rowStride, options);
+    });
+}
+
+private ImageWriteResult encodeToSink(ByteSink sink, ImageEncodeRequest request,
+    scope const(ubyte)[] pixels, size_t rowStride, scope ImageEncodeOptions options,
+    ImageWriteOptions codecOptions) @safe
+{
+    switch (request.format)
+    {
+        case ImageFormat.tiff, ImageFormat.bigTiff:
+            if ((request.bitDepth != 8 && request.bitDepth != 16)
+                || (request.bitDepth == 16 && request.byteOrder != ByteOrder.littleEndian))
+                return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
+            const info = TiffWriteInfo(request.width, request.height, request.components,
+                cast(ubyte)(request.bitDepth / 8), options.tiff.rowsPerStrip);
+            if (request.format == ImageFormat.tiff)
+                return writeClassicTiff(sink, info, pixels, rowStride, codecOptions,
+                    options.tiff.metadata);
+            import imageio.tiff_big_write : writeBigTiff;
+            return writeBigTiff(sink, info, pixels, rowStride, codecOptions, options.tiff.metadata);
+        case ImageFormat.png:
+            if (request.bitDepth == 16 && request.byteOrder != ByteOrder.bigEndian)
+                return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
+            const type = cast(ubyte)options.png.colorType;
+            const componentCounts = [1, 0, 3, 1, 2, 0, 4];
+            if (type >= componentCounts.length || request.components != componentCounts[type])
+                return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
+            const info = PngWriteInfo(request.width, request.height, request.bitDepth, type,
+                false, options.png.palette, options.png.textKeyword, options.png.textValue);
+            auto png = writePng(sink, info, pixels, rowStride, codecOptions);
+            if (png.complete && type == PngColorType.palette)
+                png.metadata = MetadataDisposition.preserved;
+            return png;
+        case ImageFormat.jpeg:
+            if (request.bitDepth != 8
+                || (request.components == 3 && request.model != SourceModel.rgb))
+                return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
+            return writeBaselineJpeg(sink, JpegWriteInfo(request.width, request.height,
+                request.components), pixels, rowStride, options.jpeg.quality,
+                options.jpeg.sampling, options.jpeg.restartInterval, codecOptions,
+                options.jpeg.metadata);
+        default:
+            return ImageWriteResult(ImageWriteError.unsupportedFormat);
+    }
 }
 
 version (unittest)

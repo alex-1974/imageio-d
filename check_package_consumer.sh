@@ -17,9 +17,12 @@ name "imageio-d-clean-consumer"
 targetType "executable"
 dependency "imageio-d" path="../imageio-d"
 sourcePaths "source"
+dflags "-preview=dip1000"
 EOF
+cp "$tmp/imageio-d/tests/consumer/unified_io.d" "$tmp/consumer/source/"
 cat > "$tmp/consumer/source/app.d" <<'EOF'
 import imageio;
+import unified_io : verifyUnifiedIO;
 import transport : MemorySink, MemorySource;
 
 void main()
@@ -56,6 +59,7 @@ void main()
         .supports(FormatVariant.tiffTiles));
     assert(!formatCapabilities(ImageFormat.tiff, ImageIODirection.write)
         .supports(FormatVariant.tiffTiles));
+    verifyUnifiedIO();
 }
 EOF
 imageio_dub="${DUB:-dub}"
