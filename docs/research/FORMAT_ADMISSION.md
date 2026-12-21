@@ -33,8 +33,9 @@ remains [Pure D](../adr/0001-pure-d-native-direction.md) with the neutral
 source of research ideas. Reconsider an idea when an equivalent workload and
 its native owner are established.
 
-The [BMP/DIB and TGA admission record](BMP_TGA_ADMISSION.md) applies this
-template to uncompressed row-oriented formats.
+The [BMP/DIB and TGA record](BMP_TGA_ADMISSION.md) and the
+[Netpbm and QOI record](NETPBM_QOI_ADMISSION.md) apply this template
+to row-oriented and sequential packet formats.
 
 ## Reusable CI job
 

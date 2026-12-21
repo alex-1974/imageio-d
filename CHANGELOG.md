@@ -4,6 +4,9 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- add binary Netpbm PBM, PGM and PPM and RGB/RGBA QOI through common read,
+  region and write APIs, with native sample values and codec-selection profiles;
+
 - add uncompressed Windows BMP and packed DIB (24-bit BGR and 32-bit BGRX)
   and TGA (8-bit gray, 24-bit BGR and 32-bit BGRX/BGRA) through the common
   I/O API, with direct window reads and dedicated codec-selection profiles;

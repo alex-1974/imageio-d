@@ -1,0 +1,27 @@
+name: Netpbm and QOI admission
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/**
+      - dub.sdl
+      - dub.selections.json
+      - tests/format-admission/netpbm-qoi/**
+      - tools/check-format-admission.py
+      - .github/workflows/format-admission.yml
+      - .github/workflows/netpbm-qoi-admission.yml
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '48 3 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  netpbm-qoi-admission:
+    uses: ./.github/workflows/format-admission.yml
+    with:
+      suite: netpbm-qoi

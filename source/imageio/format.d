@@ -1,7 +1,8 @@
 /** Signature probing and discovery of the built-in format-specific codecs. */
 module imageio.format;
 
-import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled;
+import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled,
+    netpbmEnabled, qoiEnabled;
 import transport : ByteSource, ReadError, ReadLimits;
 
 /** Container identifier. $(D tiff) denotes classic TIFF in the neutral API. */
@@ -14,7 +15,9 @@ enum ImageFormat : ubyte
     png,
     bmp,
     dib,
-    tga
+    tga,
+    netpbm,
+    qoi
 }
 
 /// Direction of the requested codec operation.
@@ -46,8 +49,12 @@ enum FormatVariant : ubyte
     tiffStrips, tiffTiles, tiffSubIfdTraversal,
     jpegBaseline, jpegProgressive, jpegCmyk,
     pngNonInterlaced, pngAdam7, pngAnimation,
-    bmpInfoRgb24, bmpInfoRgb32, tgaGray8, tgaTrueColor24, tgaTrueColor32
+    bmpInfoRgb24, bmpInfoRgb32, tgaGray8, tgaTrueColor24, tgaTrueColor32,
+    netpbmP4, netpbmP5, netpbmP6, qoiRgb, qoiRgba
 }
+
+/// QOI 1.0 header colour-space code, without sample conversion.
+enum QoiColorSpace : ubyte { sRgb, linear }
 
 /// TIFF block encodings supported for a particular strip or tile profile.
 enum TiffBlockEncoding : ubyte { uncompressed, deflate, packBits, lzw, baselineJpeg }
@@ -73,7 +80,7 @@ enum FormatMetadata : ubyte
 {
     tiffTags, geoKeyDirectory, geoAffineTags, noDataAscii, subIfdPresence,
     exif, icc, jpegComponentSignal, pngPalette, pngText,
-    iptc, xmp, opaqueMetadata, alphaSignal, cfaSignal
+    iptc, xmp, opaqueMetadata, alphaSignal, cfaSignal, netpbmMaxValue, qoiColorSpace
 }
 
 /// Encoded input or output access used by the codec.
@@ -85,7 +92,8 @@ enum FormatRegionAccess : ubyte
     none,
     tiffBlocks,       /// Reads intersecting strips or tiles and supporting tables.
     jpegSequential,   /// In-memory entropy scan or restart-indexed decode.
-    rasterRows        /// Direct extraction from uncompressed raster rows.
+    rasterRows,       /// Direct extraction from uncompressed raster rows.
+    qoiScan           /// Sequential QOI scan, keeping only the requested window.
 }
 
 /** Capabilities of built-in format-specific APIs in one direction.
@@ -186,7 +194,7 @@ static if (pngEnabled)
         [M.pngPalette, M.pngText], FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
 }
 
-static if (bmpEnabled || tgaEnabled)
+static if (bmpEnabled || tgaEnabled || netpbmEnabled || qoiEnabled)
 {
     import imageio.read : ImageReadLimits;
 }
@@ -214,6 +222,30 @@ static if (tgaEnabled)
     private immutable FormatCapabilities tgaWrite = FormatCapabilities(
         tgaProfiles, [L.interleaved], [8], [M.alphaSignal], FormatByteAccess.byteSink,
         FormatRegionAccess.none, 0, 0, true);
+}
+
+static if (netpbmEnabled)
+{
+    private immutable netpbmProfiles = [
+        FormatProfile(V.netpbmP4), FormatProfile(V.netpbmP5), FormatProfile(V.netpbmP6)];
+    private immutable FormatCapabilities netpbmRead = FormatCapabilities(
+        netpbmProfiles, [L.packedGray, L.interleaved], [1, 8, 16], [M.netpbmMaxValue],
+        FormatByteAccess.inputSlice, FormatRegionAccess.rasterRows,
+        ImageReadLimits.init.maximumPixels, ImageReadLimits.init.maximumEncodedBytes);
+    private immutable FormatCapabilities netpbmWrite = FormatCapabilities(
+        netpbmProfiles, [L.packedGray, L.interleaved], [1, 8, 16], [M.netpbmMaxValue],
+        FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+}
+static if (qoiEnabled)
+{
+    private immutable qoiProfiles = [FormatProfile(V.qoiRgb), FormatProfile(V.qoiRgba)];
+    private immutable FormatCapabilities qoiRead = FormatCapabilities(
+        qoiProfiles, [L.interleaved], [8], [M.qoiColorSpace, M.alphaSignal],
+        FormatByteAccess.inputSlice, FormatRegionAccess.qoiScan,
+        ImageReadLimits.init.maximumPixels, ImageReadLimits.init.maximumEncodedBytes);
+    private immutable FormatCapabilities qoiWrite = FormatCapabilities(
+        qoiProfiles, [L.interleaved], [8], [M.qoiColorSpace, M.alphaSignal],
+        FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
 }
 
 /** Discover current built-in format-specific codec capabilities.
@@ -258,6 +290,14 @@ FormatCapabilities formatCapabilities(ImageFormat format, ImageIODirection direc
         {
             case ImageFormat.tga: return reading ? tgaRead : tgaWrite;
         }
+        static if (netpbmEnabled)
+        {
+            case ImageFormat.netpbm: return reading ? netpbmRead : netpbmWrite;
+        }
+        static if (qoiEnabled)
+        {
+            case ImageFormat.qoi: return reading ? qoiRead : qoiWrite;
+        }
         default: return FormatCapabilities.init;
     }
 }
@@ -285,6 +325,14 @@ package bool isCodecDisabled(ImageFormat format) @safe pure nothrow @nogc
         static if (!tgaEnabled)
         {
             case ImageFormat.tga: return true;
+        }
+        static if (!netpbmEnabled)
+        {
+            case ImageFormat.netpbm: return true;
+        }
+        static if (!qoiEnabled)
+        {
+            case ImageFormat.qoi: return true;
         }
         default: return false;
     }
@@ -383,6 +431,22 @@ package FormatProbeResult probeImageBytes(scope const(ubyte)[] bytes,
         if (length == 1)
             return FormatProbeResult(F.unknown, S.truncated);
         format = F.bmp;
+    }
+    else if (header[0] == 'P' && (length == 1 || (header[1] >= '1' && header[1] <= '7')))
+    {
+        if (length == 1)
+            return FormatProbeResult(F.unknown, S.truncated);
+        format = F.netpbm;
+    }
+    else if (header[0] == 'q')
+    {
+        enum signature = "qoif";
+        const lengthToMatch = length < signature.length ? length : signature.length;
+        if (header[0 .. lengthToMatch] != cast(const(ubyte)[])signature[0 .. lengthToMatch])
+            return FormatProbeResult.init;
+        if (length < signature.length)
+            return FormatProbeResult(F.unknown, S.truncated);
+        format = F.qoi;
     }
     else if (header[0] == 'I' || header[0] == 'M')
     {

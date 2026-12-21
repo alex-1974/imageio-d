@@ -22,8 +22,8 @@ includes bounded TIFF ROI
 decoding and explicit TIFF writers for UInt8/UInt16 strips/tiles, classic and
 BigTIFF, Deflate, PackBits, LZW and baseline JPEG-in-TIFF, plus independent
 JPEG and PNG read/write paths. On `develop`, uncompressed BMP, packed DIB
-and TGA add bounded read/write paths. Unsupported variants remain explicit; no
-implicit colour or CRS semantics are applied.
+and TGA add bounded read/write paths alongside binary Netpbm and QOI.
+Colour and CRS interpretation remain outside these paths.
 
 The signature probe and capability query are available from `imageio`:
 
@@ -37,7 +37,7 @@ if (detected.status == FormatProbeStatus.recognized)
 }
 ```
 
-The probe identifies classic TIFF, BigTIFF, JPEG, PNG and BMP from at most
+The probe identifies classic TIFF, BigTIFF, JPEG, PNG, BMP, Netpbm and QOI from at most
 16 bytes. It distinguishes unknown signatures, truncated prefixes, malformed
 fixed-header fields, transport failures and recognized containers with no
 codec for the requested direction. A signature identifies the container.
@@ -52,6 +52,8 @@ require an explicit format hint on an encoded slice.
 | PNG | Byte slice, non-interlaced image decode. Gray at 1/2/4/8/16 bits, palette indices at 1/2/4/8 bits and RGB or alpha layouts at 8/16 bits. | Non-interlaced layouts at the same bit depths, written to a byte sink. |
 | BMP / packed DIB | Uncompressed Windows `BITMAPINFOHEADER`, 24-bit BGR or 32-bit BGRX with padded rows, in either vertical direction. | UInt8 RGB to 24-bit BGR or 32-bit BGRX. |
 | TGA | Uncompressed 8-bit grayscale, 24-bit BGR and 32-bit BGRX/BGRA in all four origin directions. | UInt8 gray, RGB or straight RGBA. RGB can use 24- or 32-bit storage. |
+| Netpbm | One raw PBM (P4), PGM (P5) or PPM (P6) image. Packed 1-bit or native 8-bit/16-bit samples with the original Maxval. | Raw P4/P5/P6. PBM takes packed bits and 16-bit PGM/PPM take big-endian samples. |
+| QOI | One QOI 1.0 image with RGB or RGBA UInt8 output. Region reads scan the packet stream and retain the requested samples. | UInt8 RGB or straight RGBA with explicit sRGB or linear signalling. |
 
 Both TIFF readers cover uncompressed blocks, Deflate, PackBits, LZW and the
 bounded baseline JPEG paths. JPEG-in-TIFF is limited to UInt8 gray or
@@ -75,7 +77,8 @@ pixel/input limits and availability of an output byte-budget option.
 A zero limit means there is no common default for the reported paths.
 The default build supplies read and write paths for every listed container.
 The [BMP/DIB and TGA admission record](docs/research/BMP_TGA_ADMISSION.md)
-details the qualified layouts, alpha handling and limits.
+and [Netpbm and QOI admission record](docs/research/NETPBM_QOI_ADMISSION.md)
+detail the qualified layouts, metadata and limits.
 
 Existing TIFF callers can keep using `imageio.tiff.detectFormat`, which
 reports classic TIFF and BigTIFF as `ImageFormat.tiff`. The neutral probe
@@ -93,8 +96,8 @@ subConfiguration "imageio-d" "png-only"
 ```
 
 The selection profiles are `tiff-only`, `png-only`, `jpeg-only`,
-`tiff-png`, `tiff-jpeg`, `png-jpeg`, `bmp-only`, `tga-only` and
-`bmp-tga`. Signature probing still identifies
+`tiff-png`, `tiff-jpeg`, `png-jpeg`, `bmp-only`, `tga-only`, `bmp-tga`,
+`netpbm-only`, `qoi-only` and `netpbm-qoi`. Signature probing still identifies
 disabled formats and reports `FormatProbeStatus.unavailable`. The neutral
 read and write facade reports `unsupportedFormat` for a disabled codec.
 JPEG compression inside TIFF requires both the TIFF and JPEG families.
@@ -125,14 +128,14 @@ auto written = writeImageFile("crop.tif", request, window.region.data,
 assert(written.complete);
 ```
 
-| Input | TIFF / BigTIFF | PNG / JPEG / BMP | Packed DIB / TGA |
+| Input | TIFF / BigTIFF | PNG / JPEG / BMP / Netpbm / QOI | Packed DIB / TGA |
 |---|---|---|---|
 | Encoded byte slice | Range reads within the slice | Decode from the slice | Pass the format hint and the slice |
 | File path | Range reads | Pass an encoded scratch buffer | Read into a bounded slice and pass the format hint |
 | transport-d `ByteSource` | Range-capable source | Wrap it in a `SourceReader` and supply encoded scratch | Stage a bounded slice and pass the format hint |
 | transport-d `ByteReader` | Requires a range-capable source | Read through EOF into supplied encoded scratch | Stage a bounded slice and pass the format hint |
 
-For PNG, JPEG and BMP, the caller chooses how much encoded input to stage. A
+For PNG, JPEG, BMP, Netpbm and QOI, the caller chooses how much encoded input to stage. A
 sequential read may consume one extra byte to tell an exactly full buffer
 from an oversized stream. TIFF opens the first IFD through the common API.
 The format-specific level and overview entry points remain available.
@@ -146,7 +149,10 @@ Applications can choose how to convert multicomponent JPEG planes for writing.
 BMP, DIB and TGA windows copy only the requested samples into top-left-relative
 gray, RGB or RGBA rows and report `ImageReadPath.rasterRows`. Inspection
 exposes the encoded offset, pitch, pixel width and origin in
-`ImageInspection.rasterStorage`.
+`ImageInspection.rasterStorage`. Netpbm also reads windows directly from
+rows and exposes the variant and Maxval in `ImageInspection.netpbm`.
+QOI scans the complete packet stream, reports `ImageReadPath.qoiScan`,
+and preserves the declared colour space and returned channel values.
 
 `ImageReadLimits` sets encoded-input, scratch, output and pixel budgets.
 For TIFF, the encoded budget applies to cumulative range requests. The
@@ -154,7 +160,7 @@ scratch budget counts variable codec allocations and the intermediate full
 image used for a PNG/JPEG crop. Failed reads return no partial region.
 `ImageEncodeOptions` carries the TIFF rows-per-strip, PNG colour type and
 palette/text, JPEG quality/sampling/restart controls, BMP/DIB and TGA storage
-options, and writer budgets.
+options, Netpbm Maxval, QOI colour space and writer budgets.
 Set `hasUnmappedMetadata` when the selected writer would omit source metadata.
 The default policy rejects that loss. An explicit allowance reports partial
 preservation or discard. Sink writes report partial byte counts. File writes

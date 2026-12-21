@@ -6,9 +6,10 @@ import imageio.core.selection : tgaEnabled;
 static if (tgaEnabled)
 {
     import imageio.format : ImageFormat;
-    import imageio.formats.packed_raster : PackedRaster, checkSource, little16, little32,
-        pixelEnd, putLittle16, putLittle32, readPacked, storePixels, writePacked;
-    import imageio.io : ImageReadError, ImageWriteError, ImageWriteOptions, ImageWriteResult;
+    import imageio.formats.packed_raster : PackedRaster, little16, little32,
+        pixelEnd, putLittle16, putLittle32, readPacked, storePixels;
+    import imageio.io : ImageReadError, ImageWriteError, ImageWriteOptions, ImageWriteResult,
+        checkSourceRows, writeEncodedBuffer;
     import imageio.read : ImageReadLimits, ImageReadOutcome, ImageWindow, Operation,
         RasterStorageInfo, failed;
     import imageio.region : AlphaSignal, MetadataState, SourceModel;
@@ -124,7 +125,7 @@ static if (tgaEnabled)
         if (fullSize > limits.maximumOutputBytes || (alpha && end > uint.max))
             return ImageWriteResult(E.outputLimitExceeded);
 
-        const error = checkSource(raster, pixels, stride);
+        const error = checkSourceRows(raster.height, cast(ulong)raster.width * raster.components, pixels, stride);
         if (error != E.none)
             return ImageWriteResult(error);
 
@@ -145,6 +146,6 @@ static if (tgaEnabled)
             putLittle32(output, footer, cast(uint)end);
         }
         output[$ - signature.length .. $] = cast(const(ubyte)[])signature;
-        return writePacked(sink, output);
+        return writeEncodedBuffer(sink, output);
     }
 }
