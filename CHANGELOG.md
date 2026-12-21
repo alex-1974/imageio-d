@@ -4,6 +4,9 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- identify WebP signatures and expose bounded RIFF inspection. Experimental
+  VP8L read/write evidence is collected separately from package pixel I/O.
+
 - add explicit ICO and ICNS representation inspection, reading and writing,
   with indexed and 32-bit ICO DIBs, separate AND masks, and PNG entries;
 

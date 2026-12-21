@@ -39,7 +39,7 @@ if (detected.status == FormatProbeStatus.recognized)
 
 The probe identifies classic TIFF, BigTIFF, JPEG, PNG, BMP, Netpbm and QOI from at most
 16 bytes. It also recognizes GIF87a/89a, ICO and ICNS for their sequence
-and icon APIs.
+and icon APIs. WebP is identified separately for RIFF inspection.
 It distinguishes unknown signatures, truncated prefixes, malformed
 fixed-header fields, transport failures and recognized containers with no
 codec for the requested direction. A signature identifies the container.
@@ -115,6 +115,15 @@ For ICNS it exposes the four-character slot type and its pixel scale.
 already-encoded RGBA PNG entries. Use `writeImage` to encode the PNG
 pixels first. The [icon admission record](docs/research/ICON_ADMISSION.md)
 lists the supported slots and bit depths, limits, and deferred entries.
+
+## WebP research
+
+`inspectWebp` checks bounded RIFF framing and reports the canvas, bitstream
+kind, alpha declaration, embedded metadata ranges and framed animation count.
+The WebP signature reports `FormatProbeStatus.unavailable` for pixel I/O.
+The [WebP research record](docs/research/WEBP_RESEARCH.md) describes the
+separate experimental VP8L reader and writer, their interoperability evidence
+and the deferred capabilities.
 
 ## Compile-time codec selection
 

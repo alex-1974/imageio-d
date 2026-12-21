@@ -20,7 +20,8 @@ enum ImageFormat : ubyte
     qoi,
     gif,
     ico,
-    icns
+    icns,
+    webp
 }
 
 /// Direction of the requested codec operation.
@@ -406,12 +407,13 @@ package bool isCodecDisabled(ImageFormat format) @safe pure nothrow @nogc
         {
             case ImageFormat.icns: return true;
         }
+        case ImageFormat.webp: return true; // RIFF inspection only.
         default: return false;
     }
 }
 
 /** Identify the container from an encoded source's fixed prefix.
-    Reads up to eight bytes at offset zero and, for BigTIFF, up to eight
+    Reads up to eight bytes at offset zero and, for BigTIFF or RIFF, up to eight
     more at offset eight. It neither requests file size nor inspects image
     data or variant-specific payloads. A recognized prefix does not validate
     the rest of the resource or imply support for its particular variant.
@@ -453,15 +455,16 @@ FormatProbeResult probeImageFormat(ByteSource source,
         return FormatProbeResult(F.unknown, S.sourceFailure);
     const length = first.value.bytesRead;
     auto probe = probeImageBytes(header[0 .. length], direction);
-    if (length != 8 || probe.format != F.bigTiff || probe.status != S.truncated)
+    if (length != 8 || probe.status != S.truncated
+        || (probe.format != F.bigTiff && header[0 .. 4] != cast(const(ubyte)[])"RIFF"))
         return probe;
 
     auto extended = source.readSome(8, header[8 .. 16], ReadLimits(8));
     if (extended.hasError)
-        return FormatProbeResult(F.bigTiff, extended.error.kind == ReadError.endOfSource
+        return FormatProbeResult(probe.format, extended.error.kind == ReadError.endOfSource
             ? S.truncated : S.sourceFailure);
     if (!extended.hasValue || extended.value.bytesRead > 8)
-        return FormatProbeResult(F.bigTiff, S.sourceFailure);
+        return FormatProbeResult(probe.format, S.sourceFailure);
     return probeImageBytes(header[0 .. 8 + extended.value.bytesRead], direction);
 }
 
@@ -543,6 +546,22 @@ package FormatProbeResult probeImageBytes(scope const(ubyte)[] bytes,
         if (length < signature.length)
             return FormatProbeResult(F.unknown, S.truncated);
         format = header[0] == 0 ? F.ico : F.icns;
+    }
+    else if (header[0] == 'R')
+    {
+        enum riffMagic = "RIFF";
+        enum webpMagic = "WEBP";
+        const riffBytes = length < 4 ? length : 4;
+        if (header[0 .. riffBytes] != cast(const(ubyte)[])riffMagic[0 .. riffBytes])
+            return FormatProbeResult.init;
+        if (length <= 8)
+            return FormatProbeResult(F.unknown, S.truncated);
+        const webpBytes = length - 8 < 4 ? length - 8 : 4;
+        if (header[8 .. 8 + webpBytes] != cast(const(ubyte)[])webpMagic[0 .. webpBytes])
+            return FormatProbeResult.init;
+        if (webpBytes < 4)
+            return FormatProbeResult(F.unknown, S.truncated);
+        format = F.webp;
     }
     else if (header[0] == 'I' || header[0] == 'M')
     {
