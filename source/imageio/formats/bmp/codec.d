@@ -6,7 +6,7 @@ import imageio.core.selection : bmpEnabled;
 static if (bmpEnabled)
 {
     import imageio.format : ImageFormat;
-    import imageio.formats.packed_raster : PackedRaster, little16, little32,
+    import imageio.formats.packed_raster : PackedRaster, alignedDibStride, little16, little32,
         pixelEnd, putLittle16, putLittle32, readPacked, storePixels;
     import imageio.io : ImageReadError, ImageWriteError, ImageWriteOptions, ImageWriteResult,
         checkSourceRows, writeEncodedBuffer;
@@ -18,11 +18,6 @@ static if (bmpEnabled)
 
     private enum fileHeaderBytes = 14;
     private enum infoHeaderBytes = 40;
-
-    private ulong alignedStride(uint width, ushort bits) @safe pure nothrow @nogc
-    {
-        return (cast(ulong)width * (bits / 8) + 3) & ~3UL;
-    }
 
     package(imageio) ImageReadOutcome readBmp(ImageFormat format, scope const(ubyte)[] encoded,
         Operation operation, ImageWindow window, ImageReadLimits limits) @safe
@@ -55,7 +50,7 @@ static if (bmpEnabled)
             return failed(E.malformedInput, format);
 
         auto raster = PackedRaster(cast(uint)width, cast(uint)(height < 0 ? -height : height), 3,
-            RasterStorageInfo(offset, alignedStride(width, bits), cast(ubyte)bits, height < 0));
+            RasterStorageInfo(offset, alignedDibStride(width, bits), cast(ubyte)bits, height < 0));
         const end = pixelEnd(raster);
         const declaredRasterSize = little32(encoded, header + 20);
         if ((declaredRasterSize != 0 && declaredRasterSize != end - offset)
@@ -84,7 +79,7 @@ static if (bmpEnabled)
         const offset = header + infoHeaderBytes;
         const ubyte bits = options.use32BitStorage ? 32 : 24;
         auto raster = PackedRaster(request.width, request.height, 3,
-            RasterStorageInfo(offset, alignedStride(request.width, bits), bits, options.topDown));
+            RasterStorageInfo(offset, alignedDibStride(request.width, bits), bits, options.topDown));
         const fullSize = pixelEnd(raster);
         if (fullSize > uint.max || fullSize > limits.maximumOutputBytes)
             return ImageWriteResult(E.outputLimitExceeded);

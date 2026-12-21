@@ -231,6 +231,7 @@ struct PngRepresentationResult
     ubyte colorType;
     ubyte interlace;
     ImageRepresentation representation;
+    bool hasAnimationChunks; /// The resource carries APNG control or frame data.
 }
 
 /** Discover PNG sample packing, palette indices and alpha signalling without

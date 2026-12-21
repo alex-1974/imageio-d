@@ -37,6 +37,7 @@ The [BMP/DIB and TGA record](BMP_TGA_ADMISSION.md) and the
 [Netpbm and QOI record](NETPBM_QOI_ADMISSION.md) apply this template
 to row-oriented and sequential packet formats. The
 [animation record](ANIMATION_ADMISSION.md) qualifies raw frame I/O.
+The [icon record](ICON_ADMISSION.md) qualifies alternate representations by index.
 
 ## Reusable CI job
 

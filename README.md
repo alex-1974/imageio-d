@@ -38,7 +38,8 @@ if (detected.status == FormatProbeStatus.recognized)
 ```
 
 The probe identifies classic TIFF, BigTIFF, JPEG, PNG, BMP, Netpbm and QOI from at most
-16 bytes and recognizes GIF87a/89a for the animation API.
+16 bytes. It also recognizes GIF87a/89a, ICO and ICNS for their sequence
+and icon APIs.
 It distinguishes unknown signatures, truncated prefixes, malformed
 fixed-header fields, transport failures and recognized containers with no
 codec for the requested direction. A signature identifies the container.
@@ -102,6 +103,19 @@ global and per-frame palettes. Refer to the
 [animation admission record](docs/research/ANIMATION_ADMISSION.md) for
 limits, format coverage and external verification.
 
+## Icon API
+
+`inspectIcon` lists the representations of an ICO or ICNS resource in
+file order, with an explicit status for each entry.
+`readIconRepresentation` decodes one entry by index. For ICO DIBs it
+returns native palette indices or RGB(A), with a separate packed AND mask.
+For ICNS it exposes the four-character slot type and its pixel scale.
+
+`writeIcon` and `writeIconFile` accept an ordered set of DIB rows or
+already-encoded RGBA PNG entries. Use `writeImage` to encode the PNG
+pixels first. The [icon admission record](docs/research/ICON_ADMISSION.md)
+lists the supported slots and bit depths, limits, and deferred entries.
+
 ## Compile-time codec selection
 
 The default DUB configuration `library` includes all codec families.
@@ -114,7 +128,8 @@ subConfiguration "imageio-d" "png-only"
 
 The selection profiles are `tiff-only`, `png-only`, `jpeg-only`,
 `tiff-png`, `tiff-jpeg`, `png-jpeg`, `bmp-only`, `tga-only`, `bmp-tga`,
-`netpbm-only`, `qoi-only`, `netpbm-qoi` and `gif-only`. Signature probing still identifies
+`netpbm-only`, `qoi-only`, `netpbm-qoi`, `gif-only`, `png-icons` and
+`ico-dib-only`. Signature probing still identifies
 disabled formats and reports `FormatProbeStatus.unavailable`. The neutral
 read and write facade reports `unsupportedFormat` for a disabled codec.
 JPEG compression inside TIFF requires both the TIFF and JPEG families.

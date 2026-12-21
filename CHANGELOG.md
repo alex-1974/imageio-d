@@ -4,6 +4,9 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- add explicit ICO and ICNS representation inspection, reading and writing,
+  with indexed and 32-bit ICO DIBs, separate AND masks, and PNG entries;
+
 - add GIF87a/89a native frame reading and GIF89a writing through the animation
   API, with per-frame palettes, interlaced reading and bounded GIF LZW;
 

@@ -1,9 +1,9 @@
 /** Shared row movement for the admitted byte-aligned BMP, DIB and TGA layouts. */
 module imageio.formats.packed_raster;
 
-import imageio.core.selection : bmpEnabled, tgaEnabled;
+import imageio.core.selection : bmpEnabled, tgaEnabled, iconsEnabled;
 
-static if (bmpEnabled || tgaEnabled)
+static if (bmpEnabled || tgaEnabled || iconsEnabled)
 {
     import imageio.format : ImageFormat;
     import imageio.io : ImageReadError;
@@ -45,6 +45,11 @@ static if (bmpEnabled || tgaEnabled)
     {
         putLittle16(bytes, offset, cast(ushort)value);
         putLittle16(bytes, offset + 2, cast(ushort)(value >> 16));
+    }
+
+    package(imageio) ulong alignedDibStride(uint width, ushort bits) @safe pure nothrow @nogc
+    {
+        return ((cast(ulong)width * bits + 31) / 32) * 4;
     }
 
     // Layouts admitted by both codecs bound the product to fewer than 64 bits.

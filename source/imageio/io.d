@@ -59,7 +59,8 @@ enum ImageReadError : ubyte
     codecFailure,
     invalidRegion,
     unsupportedSourceMode,
-    invalidFrame
+    invalidFrame,
+    invalidRepresentation
 }
 
 struct ImageReadResult
@@ -244,6 +245,26 @@ package(imageio) ImageWriteResult writeEncodedBuffer(ByteSink sink,
     const count = written.value().bytesWritten;
     return ImageWriteResult(count == output.length
         ? ImageWriteError.none : ImageWriteError.sinkFailure, count);
+}
+
+package(imageio) struct EncodedSink
+{
+    ByteSink sink;
+    size_t limit;
+    ImageWriteResult result;
+
+    bool put(scope const(ubyte)[] bytes) @safe
+    {
+        if (bytes.length > limit - result.bytesWritten)
+        {
+            result.error = ImageWriteError.outputLimitExceeded;
+            return false;
+        }
+        const write = writeEncodedBuffer(sink, bytes);
+        result.bytesWritten += write.bytesWritten;
+        result.error = write.error;
+        return result.complete;
+    }
 }
 
 static assert(ImageWriteResult.init.complete);

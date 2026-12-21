@@ -21,7 +21,7 @@ static assert(__traits(compiles, { import imageio.tiff_jpeg_write : writeBigTiff
 
 void main(string[] args)
 {
-    assert(args.length == 10);
+    assert(args.length == 11);
     const tiff = args[1] == "yes";
     const png = args[2] == "yes";
     const jpeg = args[3] == "yes";
@@ -30,6 +30,7 @@ void main(string[] args)
     const netpbm = args[6] == "yes";
     const qoi = args[7] == "yes";
     const gif = args[8] == "yes";
+    const icons = args[9] == "yes";
     assert(hasTiff == tiff && hasPng == png && hasJpeg == jpeg);
 
     static immutable ubyte[] tiffHeader = ['I', 'I', 42, 0, 8, 0, 0, 0];
@@ -80,6 +81,8 @@ void main(string[] args)
         assert(gifResult.error == ImageWriteError.unsupportedFormat
             && readAnimationFrame(cast(const(ubyte)[])"GIF89a", 0).error == ImageReadError.unsupportedFormat);
 
+    checkIcons(icons, png);
+
     const unknown = ImageEncodeRequest(ImageFormat.unknown, 1, 1);
     assert(writeImage(null, unknown, null, 0).error == ImageWriteError.sinkFailure);
 
@@ -119,12 +122,12 @@ void main(string[] args)
             foreach (sample; decoded.region.data)
                 assert(sample >= 74 && sample <= 78);
             if (width == 16)
-                write(args[9], sink.data);
+                write(args[10], sink.data);
         }
     }
     else static if (hasTiff)
     {
-        const encoded = cast(const(ubyte)[])read(args[9]);
+        const encoded = cast(const(ubyte)[])read(args[10]);
         auto info = inspectImage(encoded);
         assert(info.complete && info.tiff.compression == 7);
         assert(readImage(encoded).error == ImageReadError.unsupportedRepresentation);
@@ -205,4 +208,30 @@ private void checkRaster(ImageFormat format, bool enabled)
     }
     assert(written.complete);
     assert(readImage(format, sink.data).region.data == rgb[]);
+}
+
+private void checkIcons(bool icons, bool png)
+{
+    foreach (direction; [ImageIODirection.read, ImageIODirection.write])
+    {
+        const ico = formatCapabilities(ImageFormat.ico, direction);
+        assert(ico.supports(FormatVariant.icoDib32) == icons);
+        assert(ico.supports(FormatVariant.icoPng) == (icons && png));
+        assert(formatCapabilities(ImageFormat.icns, direction).supports(FormatVariant.icnsPng)
+            == (icons && png));
+    }
+    const header = cast(const(ubyte)[])"\0\0\x01\0";
+    assert(probeImageFormat(new MemorySource(header)) ==
+        FormatProbeResult(ImageFormat.ico, icons ? FormatProbeStatus.recognized : FormatProbeStatus.unavailable));
+    const mask = cast(const(ubyte)[])"\0";
+    const pixels = cast(const(ubyte)[])"\x11\x22\x33";
+    auto sink = new MemorySink;
+    const entries = [IconWriteEntry(IconPayload.dib32, 1, 1, pixels,
+        rowStride: 3, andMask: mask)];
+    const written = writeIcon(sink, ImageFormat.ico, entries);
+    if (icons)
+        assert(written.complete && readIconRepresentation(sink.data, 0).region.data == pixels);
+    else
+        assert(written.error == ImageWriteError.unsupportedFormat
+            && inspectIcon(header).error == ImageReadError.unsupportedFormat);
 }
