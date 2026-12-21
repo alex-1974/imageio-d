@@ -54,7 +54,7 @@ struct IconRepresentationOutcome
     ubyte[] paletteRgb;        /// Native palette as RGB triples for indexed DIBs.
     ubyte[] andMask;           /// DIB mask, top-down and MSB-first with compact rows.
     size_t maskRowStrideBytes; /// Distance in bytes between returned mask rows.
-    ImageReadCost cost;
+    ImageReadCost cost;       /// Selected payload decode. Directory validation is separate.
 
     @property bool complete() const @safe pure nothrow @nogc
     {

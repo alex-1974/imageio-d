@@ -86,7 +86,9 @@ SDL
         check_symbol ' _D7imageio7formats6netpbm5codec[0-9]+writeNetpbmF' "$netpbm"
         check_symbol ' _D7imageio7formats3qoi5codec[0-9]+readQoiF' "$qoi"
         check_symbol ' _D7imageio7formats3qoi5codec[0-9]+writeQoiF' "$qoi"
-        check_symbol ' _D7imageio7formats4icon9container[0-9]+decodeIconEntryF' "$icons"
+        # The DIB-only build can inline the facade dispatch. Check the
+        # shared native decoder, which both icon profiles actually use.
+        check_symbol ' _D7imageio7formats4icon3dib[0-9]+decodeIconDibF' "$icons"
         check_symbol ' _D7imageio7formats4icon9container[0-9]+encodeIconF' "$icons"
         deflate=no
         if [ "$tiff" = yes ] || [ "$png" = yes ]; then deflate=yes; fi
