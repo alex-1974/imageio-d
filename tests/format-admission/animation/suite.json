@@ -1,3 +1,3 @@
 {
-  "benchmarks": ["first-frame", "partial-frame", "write-apng"]
+  "benchmarks": ["first-frame", "partial-frame", "write-apng", "gif-read", "gif-write"]
 }

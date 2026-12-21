@@ -33,8 +33,8 @@ if [ "$#" -eq 0 ]; then set -- dmd ldc2; fi
 "$imageio_dub" --version
 for compiler do
     "$compiler" --version | sed -n '1,2p'
-    for profile in library tiff-only png-only jpeg-only tiff-png tiff-jpeg png-jpeg bmp-only tga-only bmp-tga netpbm-only qoi-only netpbm-qoi; do
-        tiff=no png=no jpeg=no bmp=no tga=no netpbm=no qoi=no
+    for profile in library tiff-only png-only jpeg-only tiff-png tiff-jpeg png-jpeg bmp-only tga-only bmp-tga netpbm-only qoi-only netpbm-qoi gif-only; do
+        tiff=no png=no jpeg=no bmp=no tga=no netpbm=no qoi=no gif=no
         case "$profile" in library|tiff-only|tiff-png|tiff-jpeg) tiff=yes ;; esac
         case "$profile" in library|png-only|tiff-png|png-jpeg) png=yes ;; esac
         case "$profile" in library|jpeg-only|tiff-jpeg|png-jpeg) jpeg=yes ;; esac
@@ -42,6 +42,7 @@ for compiler do
         case "$profile" in library|tga-only|bmp-tga) tga=yes ;; esac
         case "$profile" in library|netpbm-only|netpbm-qoi) netpbm=yes ;; esac
         case "$profile" in library|qoi-only|netpbm-qoi) qoi=yes ;; esac
+        case "$profile" in library|gif-only) gif=yes ;; esac
         cat > "$stage/consumer/dub.sdl" <<SDL
 name "imageio-codec-selection-consumer"
 targetType "executable"
@@ -60,7 +61,7 @@ SDL
         "$imageio_dub" build --root="$stage/consumer" --compiler="$compiler" \
             --build=codec-check --skip-registry=all --force
         finish=$(date +%s%N)
-        "$binary" "$tiff" "$png" "$jpeg" "$bmp" "$tga" "$netpbm" "$qoi" "$fixture"
+        "$binary" "$tiff" "$png" "$jpeg" "$bmp" "$tga" "$netpbm" "$qoi" "$gif" "$fixture"
 
         nm --defined-only "$binary" > "$stage/symbols"
         check_symbol ' _D7imageio4tiff[0-9]+decodeInfo' "$tiff"
@@ -70,7 +71,11 @@ SDL
         check_symbol ' _D7imageio7jpeg_io[0-9]+writeBaselineJpegF' "$jpeg"
         check_symbol ' _D11compression4jpeg[0-9]+decodeJpegF' "$jpeg"
         check_symbol ' _D11compression4jpeg[0-9]+encodeJpegF' "$jpeg"
-        check_symbol ' _D11compression3lzw[0-9]+decodeLzwF' "$tiff"
+        lzw=no
+        if [ "$tiff" = yes ] || [ "$gif" = yes ]; then lzw=yes; fi
+        check_symbol ' _D11compression3lzw[0-9]+decodeLzwF' "$lzw"
+        check_symbol ' _D7imageio7formats3gif9animation[0-9]+readGifFrameF' "$gif"
+        check_symbol ' _D7imageio7formats3gif6writer[0-9]+writeGifF' "$gif"
         check_symbol ' _D11compression8packbits[0-9]+decodePackBitsF' "$tiff"
         check_symbol ' _D7imageio7formats3bmp5codec[0-9]+readBmpF' "$bmp"
         check_symbol ' _D7imageio7formats3bmp5codec[0-9]+writeBmpF' "$bmp"

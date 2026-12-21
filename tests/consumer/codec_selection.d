@@ -21,7 +21,7 @@ static assert(__traits(compiles, { import imageio.tiff_jpeg_write : writeBigTiff
 
 void main(string[] args)
 {
-    assert(args.length == 9);
+    assert(args.length == 10);
     const tiff = args[1] == "yes";
     const png = args[2] == "yes";
     const jpeg = args[3] == "yes";
@@ -29,6 +29,7 @@ void main(string[] args)
     const tga = args[5] == "yes";
     const netpbm = args[6] == "yes";
     const qoi = args[7] == "yes";
+    const gif = args[8] == "yes";
     assert(hasTiff == tiff && hasPng == png && hasJpeg == jpeg);
 
     static immutable ubyte[] tiffHeader = ['I', 'I', 42, 0, 8, 0, 0, 0];
@@ -55,6 +56,29 @@ void main(string[] args)
     checkRaster(ImageFormat.tga, tga);
     checkRaster(ImageFormat.netpbm, netpbm);
     checkRaster(ImageFormat.qoi, qoi);
+
+    foreach (direction; [ImageIODirection.read, ImageIODirection.write])
+    {
+        assert(formatCapabilities(ImageFormat.gif, direction).supports(FormatVariant.gifAnimation) == gif);
+        const gifMagic = cast(const(ubyte)[])"GIF89a";
+        assert(probeImageFormat(new MemorySource(gifMagic), direction) ==
+            FormatProbeResult(ImageFormat.gif, gif ? FormatProbeStatus.recognized : FormatProbeStatus.unavailable));
+    }
+    AnimationEncodeRequest gifRequest = AnimationEncodeRequest(ImageFormat.gif, 1, 1, 1, 1,
+        AnimationPixelFormat.indexed8);
+    gifRequest.palette.length = 2;
+    gifRequest.palette.entries[0] = [255, 0, 0, 255];
+    gifRequest.palette.entries[1] = [0, 255, 0, 255];
+    auto gifSink = new MemorySink;
+    const singlePixel = cast(const(ubyte)[])"\x01";
+    const gifResult = writeAnimation(gifSink, gifRequest,
+        (size_t) @safe => AnimationFrameInput(
+            AnimationFrameControl(ImageWindow(0, 0, 1, 1)), singlePixel, 1));
+    if (gif)
+        assert(gifResult.complete && readAnimationFrame(gifSink.data, 0).region.data == singlePixel);
+    else
+        assert(gifResult.error == ImageWriteError.unsupportedFormat
+            && readAnimationFrame(cast(const(ubyte)[])"GIF89a", 0).error == ImageReadError.unsupportedFormat);
 
     const unknown = ImageEncodeRequest(ImageFormat.unknown, 1, 1);
     assert(writeImage(null, unknown, null, 0).error == ImageWriteError.sinkFailure);
@@ -95,12 +119,12 @@ void main(string[] args)
             foreach (sample; decoded.region.data)
                 assert(sample >= 74 && sample <= 78);
             if (width == 16)
-                write(args[8], sink.data);
+                write(args[9], sink.data);
         }
     }
     else static if (hasTiff)
     {
-        const encoded = cast(const(ubyte)[])read(args[8]);
+        const encoded = cast(const(ubyte)[])read(args[9]);
         auto info = inspectImage(encoded);
         assert(info.complete && info.tiff.compression == 7);
         assert(readImage(encoded).error == ImageReadError.unsupportedRepresentation);

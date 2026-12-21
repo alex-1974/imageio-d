@@ -33,8 +33,6 @@ case "${1:-}" in
         ;;
 esac
 
-# DUB 1.42 can omit this nested dependency of the path package in a cold cache.
-"$imageio_dub" fetch compression-d@0.3.0
 if [ "$#" -eq 0 ]; then set -- dmd ldc2; fi
 for compiler do
     output="$build/$source_name-$compiler"

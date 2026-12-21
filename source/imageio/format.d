@@ -2,7 +2,7 @@
 module imageio.format;
 
 import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled,
-    netpbmEnabled, qoiEnabled;
+    netpbmEnabled, qoiEnabled, gifEnabled;
 import transport : ByteSource, ReadError, ReadLimits;
 
 /** Container identifier. $(D tiff) denotes classic TIFF in the neutral API. */
@@ -51,7 +51,7 @@ enum FormatVariant : ubyte
     jpegBaseline, jpegProgressive, jpegCmyk,
     pngNonInterlaced, pngAdam7, pngAnimation,
     bmpInfoRgb24, bmpInfoRgb32, tgaGray8, tgaTrueColor24, tgaTrueColor32,
-    netpbmP4, netpbmP5, netpbmP6, qoiRgb, qoiRgba
+    netpbmP4, netpbmP5, netpbmP6, qoiRgb, qoiRgba, gifAnimation
 }
 
 /// QOI 1.0 header colour-space code, without sample conversion.
@@ -81,7 +81,7 @@ enum FormatMetadata : ubyte
 {
     tiffTags, geoKeyDirectory, geoAffineTags, noDataAscii, subIfdPresence,
     exif, icc, jpegComponentSignal, pngPalette, pngText,
-    iptc, xmp, opaqueMetadata, alphaSignal, cfaSignal, netpbmMaxValue, qoiColorSpace, animationControl
+    iptc, xmp, opaqueMetadata, alphaSignal, cfaSignal, netpbmMaxValue, qoiColorSpace, animationControl, gifPalette
 }
 
 /// Encoded input or output access used by the codec.
@@ -195,7 +195,7 @@ static if (pngEnabled)
         [M.pngPalette, M.pngText, M.animationControl], FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
 }
 
-static if (bmpEnabled || tgaEnabled || netpbmEnabled || qoiEnabled)
+static if (bmpEnabled || tgaEnabled || netpbmEnabled || qoiEnabled || gifEnabled)
 {
     import imageio.read : ImageReadLimits;
 }
@@ -249,6 +249,18 @@ static if (qoiEnabled)
         FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
 }
 
+static if (gifEnabled)
+{
+    private immutable gifProfiles = [FormatProfile(V.gifAnimation)];
+    private immutable FormatCapabilities gifRead = FormatCapabilities(
+        gifProfiles, [L.paletteIndices], [8], [M.animationControl, M.gifPalette, M.alphaSignal],
+        FormatByteAccess.inputSlice, FormatRegionAccess.none,
+        ImageReadLimits.init.maximumPixels, ImageReadLimits.init.maximumEncodedBytes);
+    private immutable FormatCapabilities gifWrite = FormatCapabilities(
+        gifProfiles, [L.paletteIndices], [8], [M.animationControl, M.gifPalette, M.alphaSignal],
+        FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+}
+
 /** Discover current built-in format-specific codec capabilities.
     These describe the bounded codecs, independently of dispatch via
     $(D writeImage). The arrays are immutable and may be retained.
@@ -299,6 +311,10 @@ FormatCapabilities formatCapabilities(ImageFormat format, ImageIODirection direc
         {
             case ImageFormat.qoi: return reading ? qoiRead : qoiWrite;
         }
+        static if (gifEnabled)
+        {
+            case ImageFormat.gif: return reading ? gifRead : gifWrite;
+        }
         default: return FormatCapabilities.init;
     }
 }
@@ -335,7 +351,10 @@ package bool isCodecDisabled(ImageFormat format) @safe pure nothrow @nogc
         {
             case ImageFormat.qoi: return true;
         }
-        case ImageFormat.gif: return true; // Structure inspection only.
+        static if (!gifEnabled)
+        {
+            case ImageFormat.gif: return true;
+        }
         default: return false;
     }
 }

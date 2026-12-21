@@ -38,7 +38,7 @@ if (detected.status == FormatProbeStatus.recognized)
 ```
 
 The probe identifies classic TIFF, BigTIFF, JPEG, PNG, BMP, Netpbm and QOI from at most
-16 bytes and recognizes GIF87a/89a as an inspection-only container.
+16 bytes and recognizes GIF87a/89a for the animation API.
 It distinguishes unknown signatures, truncated prefixes, malformed
 fixed-header fields, transport failures and recognized containers with no
 codec for the requested direction. A signature identifies the container.
@@ -90,14 +90,15 @@ exhaustive switches on it should account for the added enum values.
 
 `inspectAnimation` reports sequence framing and `inspectAnimationFrame`
 reports a selected frame's rectangle, timing, disposal, blend and palette.
-`readAnimationFrame` decodes one owned, uncomposited APNG frame by index.
+`readAnimationFrame` decodes one owned, uncomposited APNG or GIF frame by index.
 `writeAnimation` and `writeAnimationFile` accept an ascending frame provider
 so a caller can reuse its sample buffer. The single-image PNG APIs read
 the default image, which APNG may keep outside the animation.
 
 The PNG build profile includes non-interlaced UInt8 RGBA and indexed APNG.
-GIF87a/89a signature and structure inspection expose frame and palette
-information without a GIF pixel codec. Refer to the
+GIF87a/89a decoding returns native UInt8 palette indices and supports
+interlaced frames. GIF89a writing uses native indexed rows and supports
+global and per-frame palettes. Refer to the
 [animation admission record](docs/research/ANIMATION_ADMISSION.md) for
 limits, format coverage and external verification.
 
@@ -113,7 +114,7 @@ subConfiguration "imageio-d" "png-only"
 
 The selection profiles are `tiff-only`, `png-only`, `jpeg-only`,
 `tiff-png`, `tiff-jpeg`, `png-jpeg`, `bmp-only`, `tga-only`, `bmp-tga`,
-`netpbm-only`, `qoi-only` and `netpbm-qoi`. Signature probing still identifies
+`netpbm-only`, `qoi-only`, `netpbm-qoi` and `gif-only`. Signature probing still identifies
 disabled formats and reports `FormatProbeStatus.unavailable`. The neutral
 read and write facade reports `unsupportedFormat` for a disabled codec.
 JPEG compression inside TIFF requires both the TIFF and JPEG families.

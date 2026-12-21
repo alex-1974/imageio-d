@@ -25,7 +25,7 @@ jobs:
           git clone --depth 1 --branch v0.2.3 https://github.com/alex-1974/transport-d.git ../transport-d
           git clone --depth 1 https://github.com/alex-1974/containers-d.git ../containers-d
           mkdir -p ../../../
-          git clone --depth 1 --branch v0.3.0 https://github.com/alex-1974/compression-d.git ../../../compression-d
+          bash tools/checkout-compression.sh ../../../compression-d
       - uses: dlang-community/setup-dlang@v2
         with:
           compiler: dmd-latest

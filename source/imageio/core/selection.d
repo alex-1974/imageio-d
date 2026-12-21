@@ -23,6 +23,9 @@ version (ImageIOSelectCodecs)
 
     version (ImageIOQoi) package(imageio) enum qoiEnabled = true;
     else package(imageio) enum qoiEnabled = false;
+
+    version (ImageIOGif) package(imageio) enum gifEnabled = true;
+    else package(imageio) enum gifEnabled = false;
 }
 else
 {
@@ -33,4 +36,5 @@ else
     package(imageio) enum tgaEnabled = true;
     package(imageio) enum netpbmEnabled = true;
     package(imageio) enum qoiEnabled = true;
+    package(imageio) enum gifEnabled = true;
 }

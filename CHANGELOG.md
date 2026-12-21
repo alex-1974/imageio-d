@@ -4,6 +4,9 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- add GIF87a/89a native frame reading and GIF89a writing through the animation
+  API, with per-frame palettes, interlaced reading and bounded GIF LZW;
+
 - add animation inspection, raw frame-by-index reading and provider-based
   writing for non-interlaced UInt8 RGBA and indexed APNG, with GIF sequence
   structure inspection;
