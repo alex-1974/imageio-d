@@ -17,6 +17,12 @@ version (ImageIOSelectCodecs)
 
     version (ImageIOTga) package(imageio) enum tgaEnabled = true;
     else package(imageio) enum tgaEnabled = false;
+
+    version (ImageIONetpbm) package(imageio) enum netpbmEnabled = true;
+    else package(imageio) enum netpbmEnabled = false;
+
+    version (ImageIOQoi) package(imageio) enum qoiEnabled = true;
+    else package(imageio) enum qoiEnabled = false;
 }
 else
 {
@@ -25,4 +31,6 @@ else
     package(imageio) enum jpegEnabled = true;
     package(imageio) enum bmpEnabled = true;
     package(imageio) enum tgaEnabled = true;
+    package(imageio) enum netpbmEnabled = true;
+    package(imageio) enum qoiEnabled = true;
 }

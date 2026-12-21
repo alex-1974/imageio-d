@@ -1,8 +1,10 @@
 /** Common image inspection and owned native reads over transport sources. */
 module imageio.read;
 
-import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled;
-import imageio.format : FormatProbeStatus, ImageFormat, probeImageBytes, probeImageFormat;
+import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled,
+    netpbmEnabled, qoiEnabled;
+import imageio.format : FormatProbeStatus, FormatVariant, ImageFormat, QoiColorSpace,
+    probeImageBytes, probeImageFormat;
 import imageio.io : ImageReadError;
 import imageio.region : ImageRegion, ImageRegionInfo;
 import imageio.tiff : TiffImageInfo;
@@ -31,7 +33,8 @@ struct ImageWindow
     scratch-byte limit covers variable temporary allocations, including TIFF
     metadata work, but excludes fixed codec workspaces and caller buffers.
     The output-byte limit bounds returned sample storage. The pixel limit
-    applies to full-image PNG/JPEG work or the requested TIFF, BMP, DIB or TGA window.
+    applies to full-image PNG/JPEG/QOI work or the requested window for TIFF
+    and for uncompressed row reads.
  */
 struct ImageReadLimits
 {
@@ -47,14 +50,16 @@ enum ImageReadPath : ubyte
     none,
     tiffBlocks,       /// Only intersecting TIFF strips/tiles and technical tables.
     fullImageDecode,  /// PNG inflate or JPEG entropy decode over the full image.
-    rasterRows        /// Direct extraction from uncompressed BMP, DIB or TGA rows.
+    rasterRows,       /// Direct extraction from uncompressed rows.
+    qoiScan          /// Sequential QOI scan with window-only output.
 }
 
 /** Work and output measured for a completed read.
     TIFF counts actual transport bytes and decompressed block bytes (with
     padding). PNG/JPEG count the complete encoded input and full decoded
-    sample storage. BMP/DIB/TGA count the supplied encoded slice and only
-    the decoded window samples.
+    sample storage. Uncompressed row readers count the supplied encoded slice
+    and only the window samples. QOI counts all reconstructed pixels and
+    retains only the requested samples.
  */
 struct ImageReadCost
 {
@@ -65,7 +70,7 @@ struct ImageReadCost
     size_t blocksDecoded;
 }
 
-/// Physical storage of the admitted BMP, DIB and TGA raster.
+/// Physical storage of the admitted uncompressed raster.
 struct RasterStorageInfo
 {
     ulong pixelOffset;     /// Offset from the beginning of the supplied file or packed DIB.
@@ -73,6 +78,13 @@ struct RasterStorageInfo
     ubyte bitsPerPixel;    /// Includes unused or attribute bits.
     bool topDown;         /// First encoded row is the top row.
     bool rightToLeft;     /// First pixel of each encoded row is the rightmost pixel.
+}
+
+/// Physical Netpbm variant and the unscaled maximum sample value.
+struct NetpbmImageInfo
+{
+    FormatVariant variant;
+    ushort maxValue; /// PBM uses 1 and stores black as 1, white as 0.
 }
 
 /** Technical source information. Dimensions describe the whole first image.
@@ -87,7 +99,9 @@ struct ImageInspection
     ImageRegionInfo info; /// Whole-image representation and dimensions.
     TiffImageInfo tiff;    /// Technical TIFF facts, including GeoTIFF tags.
     ubyte pngColorType;
-    RasterStorageInfo rasterStorage; /// Populated for BMP, DIB and TGA.
+    RasterStorageInfo rasterStorage; /// Populated for BMP, DIB, TGA and Netpbm.
+    NetpbmImageInfo netpbm;          /// Populated for Netpbm.
+    QoiColorSpace qoiColorSpace;     /// Populated for QOI.
 
     /// Whether the source representation was determined.
     @property bool complete() const @safe pure nothrow @nogc
@@ -159,7 +173,7 @@ ImageInspection inspectImage(string path, scope ubyte[] encodedScratch = null,
 /** Read the first image into owned storage.
 
     TIFF uses ranged reads from a ByteSource or from a file, and can also
-    read memory. PNG, JPEG and BMP use memory slices or read a file/ByteReader
+    read memory. Signature-based slice codecs also read a file or ByteReader
     into the supplied encodedScratch. The sequential reader starts at the
     image and advances through EOF. When the buffer fills exactly, one extra
     byte is probed to distinguish EOF from a size limit. Neither the encoded
@@ -202,7 +216,8 @@ ImageReadOutcome readImage(string path, scope ubyte[] encodedScratch = null,
 }
 
 /** Read a nonempty native window. TIFF decodes intersecting blocks.
-    BMP, DIB and TGA extract the requested rectangle directly from encoded rows.
+    BMP, DIB, TGA and Netpbm extract the rectangle directly from encoded rows.
+    QOI scans the complete packet stream and retains the requested rectangle.
     The PNG and JPEG overloads decode the whole image and then crop, which
     is reflected in the result cost and charged to the scratch limit.
     JPEG planes retain their native spacing, origin and fractional phase.
@@ -325,6 +340,18 @@ private ImageReadOutcome readKnownFormat(ImageFormat format, scope const(ubyte)[
         {
             import imageio.formats.tga.codec : readTga;
             return readTga(encoded, operation, window, limits);
+        }
+    static if (netpbmEnabled)
+        if (format == F.netpbm)
+        {
+            import imageio.formats.netpbm.codec : readNetpbm;
+            return readNetpbm(encoded, operation, window, limits);
+        }
+    static if (qoiEnabled)
+        if (format == F.qoi)
+        {
+            import imageio.formats.qoi.codec : readQoi;
+            return readQoi(encoded, operation, window, limits);
         }
     return failed(E.unsupportedFormat, format);
 }

@@ -18,6 +18,8 @@ test -s docs/imageio/metadata/transferMetadata.html
 test -s docs/imageio/metadata/inspectPngRepresentation.html
 test -s docs/imageio/region/SampleRepresentation.html
 test -s docs/imageio/read/RasterStorageInfo.html
+test -s docs/imageio/read/NetpbmImageInfo.html
+test -s docs/imageio/format/QoiColorSpace.html
 test -s docs/imageio/read/inspectImage.html
 test -s docs/imageio/read/readImage.html
 test -s docs/imageio/read/readImageRegion.html

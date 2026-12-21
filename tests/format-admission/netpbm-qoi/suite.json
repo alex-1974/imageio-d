@@ -1,0 +1,3 @@
+{
+  "benchmarks": ["pnm-read", "pnm-window", "pnm-write", "qoi-read", "qoi-window", "qoi-write"]
+}

@@ -6,9 +6,10 @@ import imageio.core.selection : bmpEnabled;
 static if (bmpEnabled)
 {
     import imageio.format : ImageFormat;
-    import imageio.formats.packed_raster : PackedRaster, checkSource, little16, little32,
-        pixelEnd, putLittle16, putLittle32, readPacked, storePixels, writePacked;
-    import imageio.io : ImageReadError, ImageWriteError, ImageWriteOptions, ImageWriteResult;
+    import imageio.formats.packed_raster : PackedRaster, little16, little32,
+        pixelEnd, putLittle16, putLittle32, readPacked, storePixels;
+    import imageio.io : ImageReadError, ImageWriteError, ImageWriteOptions, ImageWriteResult,
+        checkSourceRows, writeEncodedBuffer;
     import imageio.read : ImageReadLimits, ImageReadOutcome, ImageWindow, Operation,
         RasterStorageInfo, failed;
     import imageio.region : SourceModel;
@@ -88,7 +89,7 @@ static if (bmpEnabled)
         if (fullSize > uint.max || fullSize > limits.maximumOutputBytes)
             return ImageWriteResult(E.outputLimitExceeded);
 
-        const error = checkSource(raster, pixels, stride);
+        const error = checkSourceRows(raster.height, cast(ulong)raster.width * raster.components, pixels, stride);
         if (error != E.none)
             return ImageWriteResult(error);
 
@@ -107,6 +108,6 @@ static if (bmpEnabled)
         putLittle16(output, header + 14, bits);
         putLittle32(output, header + 20, cast(uint)(fullSize - offset));
         storePixels(raster, output, pixels, stride);
-        return writePacked(sink, output);
+        return writeEncodedBuffer(sink, output);
     }
 }

@@ -9,8 +9,9 @@ module imageio.tiff_write;
 
 import transport : ByteSink;
 import compression.jpeg : Sampling;
-import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled;
-import imageio.format : ImageFormat, isCodecDisabled;
+import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled,
+    netpbmEnabled, qoiEnabled;
+import imageio.format : ImageFormat, QoiColorSpace, isCodecDisabled;
 import imageio.jpeg_io : JpegWriteMetadata;
 import imageio.region : ByteOrder, SourceModel;
 import imageio.io : ImageWriteError, ImageWriteOptions, ImageWriteResult,
@@ -252,6 +253,8 @@ ImageWriteResult writeImageFile(string path, ImageWriteRequest request,
     requires big-endian bytes. JPEG takes UInt8 gray or explicit RGB rows.
     BMP/DIB take UInt8 RGB. TGA takes UInt8 gray, RGB or straight RGBA.
     BMP/DIB/TGA input starts at the top-left in every storage direction.
+    Netpbm inputs use packed MSB-first PBM bits or native UInt8/big-endian UInt16.
+    QOI takes UInt8 RGB or straight RGBA rows.
  */
 struct ImageEncodeRequest
 {
@@ -306,6 +309,18 @@ struct TgaEncodeOptions
     bool use32BitStorage;  /// Store RGB as BGRX. RGBA always uses 32 bits.
 }
 
+/// Maximum native Netpbm sample value. Zero uses the full range of the requested depth.
+struct NetpbmEncodeOptions
+{
+    ushort maxValue;
+}
+
+/// QOI colour-space declaration for otherwise unchanged input samples.
+struct QoiEncodeOptions
+{
+    QoiColorSpace colorSpace;
+}
+
 /** Direction- and format-specific write options.
     Set hasUnmappedMetadata if the source carries metadata omitted by the
     selected writer. The shared policy rejects that loss by default, or
@@ -321,6 +336,8 @@ struct ImageEncodeOptions
     JpegEncodeOptions jpeg;
     BmpEncodeOptions bmp;
     TgaEncodeOptions tga;
+    NetpbmEncodeOptions netpbm;
+    QoiEncodeOptions qoi;
 }
 
 /** Encode to a sink with explicit format, native layout and metadata policy.
@@ -396,6 +413,18 @@ private ImageWriteResult encodeToSink(ByteSink sink, ImageEncodeRequest request,
             case ImageFormat.tga:
                 import imageio.formats.tga.codec : writeTga;
                 return writeTga(sink, request, pixels, rowStride, options.tga, codecOptions);
+        }
+        static if (netpbmEnabled)
+        {
+            case ImageFormat.netpbm:
+                import imageio.formats.netpbm.codec : writeNetpbm;
+                return writeNetpbm(sink, request, pixels, rowStride, options.netpbm, codecOptions);
+        }
+        static if (qoiEnabled)
+        {
+            case ImageFormat.qoi:
+                import imageio.formats.qoi.codec : writeQoi;
+                return writeQoi(sink, request, pixels, rowStride, options.qoi, codecOptions);
         }
         default:
             return ImageWriteResult(ImageWriteError.unsupportedFormat);

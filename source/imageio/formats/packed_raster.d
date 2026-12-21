@@ -6,13 +6,12 @@ import imageio.core.selection : bmpEnabled, tgaEnabled;
 static if (bmpEnabled || tgaEnabled)
 {
     import imageio.format : ImageFormat;
-    import imageio.io : ImageReadError, ImageWriteError, ImageWriteResult, mapSinkFailure;
+    import imageio.io : ImageReadError;
     import imageio.read : ImageReadCost, ImageReadLimits, ImageReadOutcome, ImageReadPath,
         ImageWindow, Operation, RasterStorageInfo, selectWindow, windowFits;
     import imageio.region : AlphaInfo, ByteOrder, ImageRegion, ImageRegionInfo, MetadataState,
         PixelLayout, PixelStorage, SampleFormat, SampleNumericType, SamplePacking,
         SampleRepresentation, SourceModel;
-    import transport : ByteSink;
 
     package(imageio) struct PackedRaster
     {
@@ -142,18 +141,6 @@ static if (bmpEnabled || tgaEnabled)
         return result;
     }
 
-    // Width and height have already been checked to be nonzero.
-    package(imageio) ImageWriteError checkSource(PackedRaster raster,
-        scope const(ubyte)[] pixels, size_t stride) @safe pure nothrow @nogc
-    {
-        const rowBytes = cast(ulong)raster.width * raster.components;
-        if (rowBytes > stride)
-            return ImageWriteError.invalidDimensions;
-        if (rowBytes > pixels.length || raster.height - 1 > (pixels.length - rowBytes) / stride)
-            return ImageWriteError.truncatedInput;
-        return ImageWriteError.none;
-    }
-
     // The encoded and source extents are checked before this function is called.
     package(imageio) void storePixels(PackedRaster raster, scope ubyte[] output,
         scope const(ubyte)[] pixels, size_t stride) @safe
@@ -180,15 +167,4 @@ static if (bmpEnabled || tgaEnabled)
         }
     }
 
-    package(imageio) ImageWriteResult writePacked(ByteSink sink, scope const(ubyte)[] output) @safe
-    {
-        const written = sink.write(output);
-        if (written.hasError)
-            return mapSinkFailure(written.error().bytesWritten, written.error().kind);
-        if (!written.hasValue || written.value().bytesWritten > output.length)
-            return ImageWriteResult(ImageWriteError.sinkFailure);
-        const count = written.value().bytesWritten;
-        return ImageWriteResult(count == output.length
-            ? ImageWriteError.none : ImageWriteError.sinkFailure, count);
-    }
 }

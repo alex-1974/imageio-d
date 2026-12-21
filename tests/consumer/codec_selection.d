@@ -21,12 +21,14 @@ static assert(__traits(compiles, { import imageio.tiff_jpeg_write : writeBigTiff
 
 void main(string[] args)
 {
-    assert(args.length == 7);
+    assert(args.length == 9);
     const tiff = args[1] == "yes";
     const png = args[2] == "yes";
     const jpeg = args[3] == "yes";
     const bmp = args[4] == "yes";
     const tga = args[5] == "yes";
+    const netpbm = args[6] == "yes";
+    const qoi = args[7] == "yes";
     assert(hasTiff == tiff && hasPng == png && hasJpeg == jpeg);
 
     static immutable ubyte[] tiffHeader = ['I', 'I', 42, 0, 8, 0, 0, 0];
@@ -43,6 +45,8 @@ void main(string[] args)
     checkRaster(ImageFormat.bmp, bmp);
     checkRaster(ImageFormat.dib, bmp);
     checkRaster(ImageFormat.tga, tga);
+    checkRaster(ImageFormat.netpbm, netpbm);
+    checkRaster(ImageFormat.qoi, qoi);
 
     const unknown = ImageEncodeRequest(ImageFormat.unknown, 1, 1);
     assert(writeImage(null, unknown, null, 0).error == ImageWriteError.sinkFailure);
@@ -83,12 +87,12 @@ void main(string[] args)
             foreach (sample; decoded.region.data)
                 assert(sample >= 74 && sample <= 78);
             if (width == 16)
-                write(args[6], sink.data);
+                write(args[8], sink.data);
         }
     }
     else static if (hasTiff)
     {
-        const encoded = cast(const(ubyte)[])read(args[6]);
+        const encoded = cast(const(ubyte)[])read(args[8]);
         auto info = inspectImage(encoded);
         assert(info.complete && info.tiff.compression == 7);
         assert(readImage(encoded).error == ImageReadError.unsupportedRepresentation);
@@ -144,9 +148,13 @@ private void checkRaster(ImageFormat format, bool enabled)
         assert(formatCapabilities(format, direction).available == enabled);
 
     static immutable ubyte[] bmpHeader = ['B', 'M'];
-    if (format == ImageFormat.bmp)
+    static immutable ubyte[] netpbmHeader = ['P', '6'];
+    static immutable ubyte[] qoiHeader = ['q', 'o', 'i', 'f'];
+    const header = format == ImageFormat.bmp ? bmpHeader : format == ImageFormat.netpbm
+        ? netpbmHeader : format == ImageFormat.qoi ? qoiHeader : null;
+    if (header.length)
     {
-        const probe = probeImageFormat(new MemorySource(bmpHeader));
+        const probe = probeImageFormat(new MemorySource(header));
         assert(probe.format == format);
         assert(probe.status == (enabled ? FormatProbeStatus.recognized : FormatProbeStatus.unavailable));
     }
@@ -158,7 +166,6 @@ private void checkRaster(ImageFormat format, bool enabled)
     if (!enabled)
     {
         assert(written.error == ImageWriteError.unsupportedFormat && sink.data.length == 0);
-        const header = format == ImageFormat.bmp ? bmpHeader : null;
         assert(inspectImage(format, header).error == ImageReadError.unsupportedFormat);
         assert(readImage(format, header).error == ImageReadError.unsupportedFormat);
         assert(writeImageFile("", request, rgb[], rgb.length).error == ImageWriteError.unsupportedFormat);

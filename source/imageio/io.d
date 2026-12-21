@@ -221,6 +221,30 @@ ImageWriteResult mapSinkFailure(size_t bytesWritten, WriteError error)
         MetadataDisposition.notApplicable);
 }
 
+// Row geometry has already been checked to be nonempty.
+package(imageio) ImageWriteError checkSourceRows(uint height, ulong rowBytes,
+    scope const(ubyte)[] pixels, size_t stride) @safe pure nothrow @nogc
+{
+    if (rowBytes > stride)
+        return ImageWriteError.invalidDimensions;
+    if (rowBytes > pixels.length || height - 1 > (pixels.length - rowBytes) / stride)
+        return ImageWriteError.truncatedInput;
+    return ImageWriteError.none;
+}
+
+package(imageio) ImageWriteResult writeEncodedBuffer(ByteSink sink,
+    scope const(ubyte)[] output) @safe
+{
+    const written = sink.write(output);
+    if (written.hasError)
+        return mapSinkFailure(written.error().bytesWritten, written.error().kind);
+    if (!written.hasValue || written.value().bytesWritten > output.length)
+        return ImageWriteResult(ImageWriteError.sinkFailure);
+    const count = written.value().bytesWritten;
+    return ImageWriteResult(count == output.length
+        ? ImageWriteError.none : ImageWriteError.sinkFailure, count);
+}
+
 static assert(ImageWriteResult.init.complete);
 
 version (unittest)
