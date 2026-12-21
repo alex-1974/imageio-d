@@ -13,7 +13,7 @@ static if (pngEnabled)
     import imageio.animation;
     import imageio.format : ImageFormat, pngSignature;
     import imageio.io : ImageReadError, ImageWriteError, ImageWriteResult,
-        checkSourceRows;
+        checkSourceRows, EncodedSink;
     import imageio.png_read : unfilterRow;
     import imageio.read : ImageWindow, windowFits;
     import transport : ByteSink;
@@ -297,7 +297,7 @@ static if (pngEnabled)
         return nativeAnimationFrame(frame, pixels, encoded.length);
     }
 
-    private bool chunk(ref AnimationSink output, uint type, scope const(ubyte)[] data,
+    private bool chunk(ref EncodedSink output, uint type, scope const(ubyte)[] data,
         scope const(ubyte)[] prefix = null) @safe
     {
         const size = cast(ulong)data.length + prefix.length;
@@ -320,7 +320,7 @@ static if (pngEnabled)
             && (data.length == 0 || output.put(data)) && output.put(checksum[]);
     }
 
-    private bool writePalette(ref AnimationSink output, in AnimationPalette palette) @safe
+    private bool writePalette(ref EncodedSink output, in AnimationPalette palette) @safe
     {
         ubyte[768] rgb;
         ubyte[256] alpha;
@@ -353,7 +353,7 @@ static if (pngEnabled)
         if (options.sharedOptions.maximumOutputBytes < pngSignature.length)
             return ImageWriteResult(W.outputLimitExceeded);
 
-        auto output = AnimationSink(sink, options.sharedOptions.maximumOutputBytes);
+        auto output = EncodedSink(sink, options.sharedOptions.maximumOutputBytes);
         ubyte[13] header;
         put32(header[], 0, request.width);
         put32(header[], 4, request.height);

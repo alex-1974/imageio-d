@@ -18,7 +18,8 @@ configuration "tiff-only" {
         "source/imageio/formats/png/*.d" "source/imageio/formats/jpeg/*.d" \
         "source/imageio/formats/bmp/*.d" "source/imageio/formats/tga/*.d" \
         "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 configuration "png-only" {
     versions "ImageIOSelectCodecs" "ImageIOPng"
@@ -26,7 +27,8 @@ configuration "png-only" {
         "source/imageio/formats/tiff/*.d" "source/imageio/formats/jpeg/*.d" \
         "source/imageio/formats/bmp/*.d" "source/imageio/formats/tga/*.d" \
         "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 configuration "jpeg-only" {
     versions "ImageIOSelectCodecs" "ImageIOJpeg"
@@ -34,28 +36,32 @@ configuration "jpeg-only" {
         "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d" \
         "source/imageio/formats/bmp/*.d" "source/imageio/formats/tga/*.d" \
         "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 configuration "tiff-png" {
     versions "ImageIOSelectCodecs" "ImageIOTiff" "ImageIOPng"
     excludedSourceFiles "source/imageio/tiff_jpeg_write.d" "source/imageio/formats/jpeg/*.d" \
         "source/imageio/formats/bmp/*.d" "source/imageio/formats/tga/*.d" \
         "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 configuration "tiff-jpeg" {
     versions "ImageIOSelectCodecs" "ImageIOTiff" "ImageIOJpeg"
     excludedSourceFiles "source/imageio/png_*.d" "source/imageio/formats/png/*.d" \
         "source/imageio/formats/bmp/*.d" "source/imageio/formats/tga/*.d" \
         "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 configuration "png-jpeg" {
     versions "ImageIOSelectCodecs" "ImageIOPng" "ImageIOJpeg"
     excludedSourceFiles "source/imageio/tiff_*_write.d" "source/imageio/formats/tiff/*.d" \
         "source/imageio/formats/bmp/*.d" "source/imageio/formats/tga/*.d" \
         "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 
 configuration "bmp-only" {
@@ -64,7 +70,8 @@ configuration "bmp-only" {
         "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d" \
         "source/imageio/formats/jpeg/*.d" "source/imageio/formats/tga/*.d" \
         "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 configuration "tga-only" {
     versions "ImageIOSelectCodecs" "ImageIOTga"
@@ -72,7 +79,8 @@ configuration "tga-only" {
         "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d" \
         "source/imageio/formats/jpeg/*.d" "source/imageio/formats/bmp/*.d" \
         "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 configuration "bmp-tga" {
     versions "ImageIOSelectCodecs" "ImageIOBmp" "ImageIOTga"
@@ -80,7 +88,8 @@ configuration "bmp-tga" {
         "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d" \
         "source/imageio/formats/jpeg/*.d" \
         "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 
 configuration "netpbm-only" {
@@ -89,7 +98,8 @@ configuration "netpbm-only" {
         "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d" \
         "source/imageio/formats/jpeg/*.d" "source/imageio/formats/bmp/*.d" \
         "source/imageio/formats/tga/*.d" "source/imageio/formats/qoi/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 
 configuration "qoi-only" {
@@ -98,7 +108,8 @@ configuration "qoi-only" {
         "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d" \
         "source/imageio/formats/jpeg/*.d" "source/imageio/formats/bmp/*.d" \
         "source/imageio/formats/tga/*.d" "source/imageio/formats/netpbm/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 
 configuration "netpbm-qoi" {
@@ -107,7 +118,8 @@ configuration "netpbm-qoi" {
         "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d" \
         "source/imageio/formats/jpeg/*.d" "source/imageio/formats/bmp/*.d" \
         "source/imageio/formats/tga/*.d" \
-        "source/imageio/formats/gif/writer.d"
+        "source/imageio/formats/gif/writer.d" \
+        "source/imageio/formats/icon/*.d"
 }
 
 configuration "gif-only" {
@@ -116,5 +128,23 @@ configuration "gif-only" {
         "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d" \
         "source/imageio/formats/jpeg/*.d" "source/imageio/formats/bmp/*.d" \
         "source/imageio/formats/tga/*.d" "source/imageio/formats/netpbm/*.d" \
-        "source/imageio/formats/qoi/*.d"
+        "source/imageio/formats/qoi/*.d" \
+        "source/imageio/formats/icon/*.d"
+}
+
+configuration "png-icons" {
+    versions "ImageIOSelectCodecs" "ImageIOPng" "ImageIOIcons"
+    excludedSourceFiles "source/imageio/tiff_*_write.d" \
+        "source/imageio/formats/tiff/*.d" "source/imageio/formats/jpeg/*.d" \
+        "source/imageio/formats/bmp/*.d" "source/imageio/formats/tga/*.d" \
+        "source/imageio/formats/netpbm/*.d" "source/imageio/formats/qoi/*.d" \
+        "source/imageio/formats/gif/writer.d"
+}
+configuration "ico-dib-only" {
+    versions "ImageIOSelectCodecs" "ImageIOIcons"
+    excludedSourceFiles "source/imageio/png_*.d" "source/imageio/tiff_*_write.d" \
+        "source/imageio/formats/png/*.d" "source/imageio/formats/tiff/*.d" \
+        "source/imageio/formats/jpeg/*.d" "source/imageio/formats/bmp/*.d" \
+        "source/imageio/formats/tga/*.d" "source/imageio/formats/netpbm/*.d" \
+        "source/imageio/formats/qoi/*.d" "source/imageio/formats/gif/writer.d"
 }

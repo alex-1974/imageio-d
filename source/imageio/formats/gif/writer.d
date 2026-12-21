@@ -8,7 +8,7 @@ static if (gifEnabled)
     import compression.core : DecodeStatus;
     import compression.lzw : GifLzwEncodeWorkspace, encodeGifLzw, gifLzwMaximumEncodedBytes;
     import imageio.animation;
-    import imageio.io : ImageWriteError, ImageWriteResult, checkSourceRows;
+    import imageio.io : ImageWriteError, ImageWriteResult, checkSourceRows, EncodedSink;
     import imageio.read : windowFits;
     import transport : ByteSink;
 
@@ -46,7 +46,7 @@ static if (gifEnabled)
         return result;
     }
 
-    private bool writePalette(ref AnimationSink output, in AnimationPalette palette) @safe
+    private bool writePalette(ref EncodedSink output, in AnimationPalette palette) @safe
     {
         ubyte[768] table;
         foreach (index, ref entry; palette.entries[0 .. palette.length])
@@ -54,7 +54,7 @@ static if (gifEnabled)
         return output.put(table[0 .. palette.length * 3]);
     }
 
-    private bool writeLoop(ref AnimationSink output, uint playCount) @safe
+    private bool writeLoop(ref EncodedSink output, uint playCount) @safe
     {
         if (playCount == 1)
             return true;
@@ -64,7 +64,7 @@ static if (gifEnabled)
         return output.put(extension[]);
     }
 
-    private bool writeFrame(ref AnimationSink output, in AnimationFrameInput frame,
+    private bool writeFrame(ref EncodedSink output, in AnimationFrameInput frame,
         GifPalette palette, ushort delay, scope const(ubyte)[] compressed) @safe
     {
         const rect = frame.control.rectangle;
@@ -130,7 +130,7 @@ static if (gifEnabled)
             || request.backgroundIndex >= request.palette.length || request.playCount > 65_536)
             return ImageWriteResult(W.unsupportedRepresentation);
 
-        auto output = AnimationSink(sink, options.sharedOptions.maximumOutputBytes);
+        auto output = EncodedSink(sink, options.sharedOptions.maximumOutputBytes);
         ubyte[13] header;
         header[0 .. 6] = cast(const(ubyte)[])"GIF89a";
         put16(header[], 6, cast(ushort)request.width);

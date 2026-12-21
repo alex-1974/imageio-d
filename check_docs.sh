@@ -14,6 +14,9 @@ test -s docs/imageio/format/probeImageFormat.html
 test -s docs/imageio/animation/inspectAnimation.html
 test -s docs/imageio/animation/readAnimationFrame.html
 test -s docs/imageio/animation/writeAnimation.html
+test -s docs/imageio/icon/inspectIcon.html
+test -s docs/imageio/icon/readIconRepresentation.html
+test -s docs/imageio/icon/writeIcon.html
 test -s docs/imageio/format/formatCapabilities.html
 test -s docs/imageio/format/FormatCapabilities.html
 test -s docs/imageio/metadata/inspectImageMetadata.html

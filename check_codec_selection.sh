@@ -33,16 +33,17 @@ if [ "$#" -eq 0 ]; then set -- dmd ldc2; fi
 "$imageio_dub" --version
 for compiler do
     "$compiler" --version | sed -n '1,2p'
-    for profile in library tiff-only png-only jpeg-only tiff-png tiff-jpeg png-jpeg bmp-only tga-only bmp-tga netpbm-only qoi-only netpbm-qoi gif-only; do
-        tiff=no png=no jpeg=no bmp=no tga=no netpbm=no qoi=no gif=no
+    for profile in library tiff-only png-only jpeg-only tiff-png tiff-jpeg png-jpeg bmp-only tga-only bmp-tga netpbm-only qoi-only netpbm-qoi gif-only png-icons ico-dib-only; do
+        tiff=no png=no jpeg=no bmp=no tga=no netpbm=no qoi=no gif=no icons=no
         case "$profile" in library|tiff-only|tiff-png|tiff-jpeg) tiff=yes ;; esac
-        case "$profile" in library|png-only|tiff-png|png-jpeg) png=yes ;; esac
+        case "$profile" in library|png-only|tiff-png|png-jpeg|png-icons) png=yes ;; esac
         case "$profile" in library|jpeg-only|tiff-jpeg|png-jpeg) jpeg=yes ;; esac
         case "$profile" in library|bmp-only|bmp-tga) bmp=yes ;; esac
         case "$profile" in library|tga-only|bmp-tga) tga=yes ;; esac
         case "$profile" in library|netpbm-only|netpbm-qoi) netpbm=yes ;; esac
         case "$profile" in library|qoi-only|netpbm-qoi) qoi=yes ;; esac
         case "$profile" in library|gif-only) gif=yes ;; esac
+        case "$profile" in library|png-icons|ico-dib-only) icons=yes ;; esac
         cat > "$stage/consumer/dub.sdl" <<SDL
 name "imageio-codec-selection-consumer"
 targetType "executable"
@@ -61,7 +62,7 @@ SDL
         "$imageio_dub" build --root="$stage/consumer" --compiler="$compiler" \
             --build=codec-check --skip-registry=all --force
         finish=$(date +%s%N)
-        "$binary" "$tiff" "$png" "$jpeg" "$bmp" "$tga" "$netpbm" "$qoi" "$gif" "$fixture"
+        "$binary" "$tiff" "$png" "$jpeg" "$bmp" "$tga" "$netpbm" "$qoi" "$gif" "$icons" "$fixture"
 
         nm --defined-only "$binary" > "$stage/symbols"
         check_symbol ' _D7imageio4tiff[0-9]+decodeInfo' "$tiff"
@@ -85,6 +86,8 @@ SDL
         check_symbol ' _D7imageio7formats6netpbm5codec[0-9]+writeNetpbmF' "$netpbm"
         check_symbol ' _D7imageio7formats3qoi5codec[0-9]+readQoiF' "$qoi"
         check_symbol ' _D7imageio7formats3qoi5codec[0-9]+writeQoiF' "$qoi"
+        check_symbol ' _D7imageio7formats4icon9container[0-9]+decodeIconEntryF' "$icons"
+        check_symbol ' _D7imageio7formats4icon9container[0-9]+encodeIconF' "$icons"
         deflate=no
         if [ "$tiff" = yes ] || [ "$png" = yes ]; then deflate=yes; fi
         check_symbol ' _D11compression4zlib[0-9]+decodeZlibF' "$deflate"

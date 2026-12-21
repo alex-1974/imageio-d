@@ -1,0 +1,9 @@
+name "imageio-admission-consumer"
+targetType "executable"
+dependency "imageio-d" path="../imageio-d"
+sourcePaths "source"
+dflags "-preview=dip1000"
+
+buildType "admission" {
+    buildOptions "optimize" "inline"
+}

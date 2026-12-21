@@ -1,24 +1,26 @@
 # Compile-time codec selection
 
-The default configuration, `library`, includes all eight codec families. PNG includes APNG.
+The default configuration, `library`, includes all nine codec families. PNG includes APNG.
 TIFF covers classic TIFF and BigTIFF. BMP covers files and packed DIBs.
 
-| DUB configuration | TIFF and BigTIFF | PNG | JPEG | BMP and DIB | TGA | Netpbm | QOI | GIF | JPEG-in-TIFF |
-|---|---|---|---|---|---|---|---|---|---|
-| `library` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| `tiff-only` | Yes | | | | | | | | |
-| `png-only` | | Yes | | | | | | | |
-| `jpeg-only` | | | Yes | | | | | | |
-| `tiff-png` | Yes | Yes | | | | | | | |
-| `tiff-jpeg` | Yes | | Yes | | | | | | Yes |
-| `png-jpeg` | | Yes | Yes | | | | | | |
-| `bmp-only` | | | | Yes | | | | | |
-| `tga-only` | | | | | Yes | | | | |
-| `bmp-tga` | | | | Yes | Yes | | | | |
-| `netpbm-only` | | | | | | Yes | | | |
-| `qoi-only` | | | | | | | Yes | | |
-| `netpbm-qoi` | | | | | | Yes | Yes | | |
-| `gif-only` | | | | | | | | Yes | |
+| DUB configuration | TIFF and BigTIFF | PNG | JPEG | BMP and DIB | TGA | Netpbm | QOI | GIF | Icons | JPEG-in-TIFF |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `library` | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
+| `tiff-only` | Yes | | | | | | | | | |
+| `png-only` | | Yes | | | | | | | | |
+| `jpeg-only` | | | Yes | | | | | | | |
+| `tiff-png` | Yes | Yes | | | | | | | | |
+| `tiff-jpeg` | Yes | | Yes | | | | | | | Yes |
+| `png-jpeg` | | Yes | Yes | | | | | | | |
+| `bmp-only` | | | | Yes | | | | | | |
+| `tga-only` | | | | | Yes | | | | | |
+| `bmp-tga` | | | | Yes | Yes | | | | | |
+| `netpbm-only` | | | | | | Yes | | | | |
+| `qoi-only` | | | | | | | Yes | | | |
+| `netpbm-qoi` | | | | | | Yes | Yes | | | |
+| `gif-only` | | | | | | | | Yes | | |
+| `png-icons` | | Yes | | | | | | | Yes | |
+| `ico-dib-only` | | | | | | | | | Yes | |
 
 Select the library configuration in the application's manifest.
 
@@ -30,7 +32,7 @@ subConfiguration "imageio-d" "tiff-only"
 For a direct package build, use `dub build --config=tiff-only`. The DUB
 configuration sets `ImageIOSelectCodecs` and the selected family identifiers
 `ImageIOTiff`, `ImageIOPng`, `ImageIOJpeg`, `ImageIOBmp`, `ImageIOTga`,
-`ImageIONetpbm`, `ImageIOQoi` and `ImageIOGif`.
+`ImageIONetpbm`, `ImageIOQoi`, `ImageIOGif` and `ImageIOIcons`.
 A build system that invokes
 the compiler directly must use the same identifiers when compiling the
 library and its consumers. Direct builds without the selection identifier
@@ -45,7 +47,7 @@ entry points in `imageio.tiff`. A reduced build only exposes the selected
 codec entry points. Rebuild consumers when changing profiles. The profiles
 share package identity, and a linked program uses one selection.
 
-Signature detection stays available for TIFF, BigTIFF, JPEG, PNG, BMP, Netpbm, QOI and GIF.
+Signature detection stays available for TIFF, BigTIFF, JPEG, PNG, BMP, Netpbm, QOI, GIF, ICO and ICNS.
 Explicit hints identify packed DIB and TGA. For a disabled signature-based codec, `probeImageFormat` retains the format identity and reports
 `FormatProbeStatus.unavailable`. Its read and write capability records
 are empty. Common inspection, read and write calls return
@@ -68,6 +70,10 @@ GIF structure inspection is available across selections. GIF pixel I/O
 requires the GIF family, and APNG pixel I/O requires PNG. The GIF and TIFF
 families share compression-d's LZW module.
 
+ICO DIBs require the icon family. Embedded PNG in ICO and ICNS requires
+the icon and PNG families together. The `ico-dib-only` profile reports
+embedded PNG ICO entries as unsupported and ICNS as unavailable.
+
 ## Verification
 
 Run the public consumer from the clean Git archive under DMD and LDC with:
@@ -84,7 +90,7 @@ sizes and compile/link times in the job log and in `codec-selection.log`
 in the compiler matrix artifact.
 
 The original TIFF/PNG/JPEG reference run uses Linux x86-64, DUB 1.40.0,
-DMD 2.111.0 and LDC 1.41.0. It predates BMP/DIB, TGA, Netpbm, QOI and GIF.
+DMD 2.111.0 and LDC 1.41.0. It predates BMP/DIB, TGA, Netpbm, QOI, GIF and icons.
 Sizes are for the unstripped executables with optimization and assertions
 enabled. Times cover one forced dependency, library and consumer build
 per profile, followed by linking. Dependency resolution and the consumer

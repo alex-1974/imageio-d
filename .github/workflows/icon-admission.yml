@@ -1,0 +1,56 @@
+name: Icon admission
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/**
+      - dub.sdl
+      - dub.selections.json
+      - tests/format-admission/icons/**
+      - tools/check-format-admission.py
+      - .github/workflows/format-admission.yml
+      - .github/workflows/icon-admission.yml
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '36 4 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  icons:
+    uses: ./.github/workflows/format-admission.yml
+    with:
+      suite: icons
+
+  portable:
+    name: Icon fixtures / ${{ matrix.os }} / LDC 1.43.0
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-1.43.0
+          dc_format: shortname
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run the same archive consumer and corpus
+        shell: bash
+        run: |
+          python tools/check-format-admission.py --suite icons --portable \
+            --compiler "$DC" --cell ldc-1.43.0 --output evidence/format-admission
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: format-admission-icons-${{ matrix.os }}
+          path: evidence/format-admission/
+          if-no-files-found: error

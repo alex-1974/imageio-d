@@ -40,6 +40,8 @@ def main():
     parser.add_argument("--cell", required=True, help="Expected compiler name and version")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--extended", action="store_true")
+    parser.add_argument("--portable", action="store_true",
+                        help="Use the compiler-bundled DUB and skip GNU-time benchmarks")
     parser.add_argument("--seed", type=int, default=0x36C0FFEE)
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z][a-z0-9-]*", args.suite):
@@ -97,7 +99,7 @@ def main():
         if not re.search(re.escape(expected) + (r"$" if family == "dmd" else ""),
                          compiler_version, re.M):
             raise ValueError("compiler version differs from the requested cell")
-        if not re.search(r"DUB version 1\.40\.0\b", dub_version):
+        if not args.portable and not re.search(r"DUB version 1\.40\.0\b", dub_version):
             raise ValueError("this workflow expects DUB 1.40.0")
         receipt["compiler_sha256"] = digest(Path(compiler))
         receipt["dub_sha256"] = digest(Path(dub))
@@ -112,7 +114,7 @@ def main():
                 subprocess.run(["git", "archive", "--prefix=imageio-d/", receipt["source_commit"]],
                                cwd=ROOT, stdout=stream, check=True, timeout=30)
             receipt["archive_sha256"] = digest(archive)
-            stage("extract", ["tar", "-xf", archive, "-C", temp])
+            stage("extract", [sys.executable, "-m", "tarfile", "-e", archive, temp])
             package = temp / "imageio-d"
             suite = package / "tests" / "format-admission" / args.suite
             config = json.loads((suite / "suite.json").read_text())
@@ -139,7 +141,8 @@ def main():
             receipt["dependency_revisions"] = revisions
             stage("build", [dub, "build", f"--compiler={compiler}", "--build=admission",
                             "--skip-registry=all", "--verbose"], consumer)
-            binary = consumer / "imageio-admission-consumer"
+            executable = "imageio-admission-consumer.exe" if os.name == "nt" else "imageio-admission-consumer"
+            binary = consumer / executable
             receipt["consumer_sha256"] = digest(binary)
 
             corpus = output / "corpus"
@@ -154,7 +157,7 @@ def main():
             stage("oracle", [sys.executable, consumer / "corpus.py", "verify", corpus, encoded])
             receipt["checked_output_sha256"] = digest(encoded)
 
-            if family == "ldc":
+            if family == "ldc" and not args.portable:
                 for workload in config["benchmarks"]:
                     for repeat in range(1, 4):
                         name = f"measure-{workload}-{repeat}"

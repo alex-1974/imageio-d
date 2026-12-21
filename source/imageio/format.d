@@ -2,7 +2,7 @@
 module imageio.format;
 
 import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled,
-    netpbmEnabled, qoiEnabled, gifEnabled;
+    netpbmEnabled, qoiEnabled, gifEnabled, iconsEnabled;
 import transport : ByteSource, ReadError, ReadLimits;
 
 /** Container identifier. $(D tiff) denotes classic TIFF in the neutral API. */
@@ -18,7 +18,9 @@ enum ImageFormat : ubyte
     tga,
     netpbm,
     qoi,
-    gif
+    gif,
+    ico,
+    icns
 }
 
 /// Direction of the requested codec operation.
@@ -51,7 +53,8 @@ enum FormatVariant : ubyte
     jpegBaseline, jpegProgressive, jpegCmyk,
     pngNonInterlaced, pngAdam7, pngAnimation,
     bmpInfoRgb24, bmpInfoRgb32, tgaGray8, tgaTrueColor24, tgaTrueColor32,
-    netpbmP4, netpbmP5, netpbmP6, qoiRgb, qoiRgba, gifAnimation
+    netpbmP4, netpbmP5, netpbmP6, qoiRgb, qoiRgba, gifAnimation,
+    icoDib4, icoDib8, icoDib32, icoPng, icnsPng
 }
 
 /// QOI 1.0 header colour-space code, without sample conversion.
@@ -81,7 +84,8 @@ enum FormatMetadata : ubyte
 {
     tiffTags, geoKeyDirectory, geoAffineTags, noDataAscii, subIfdPresence,
     exif, icc, jpegComponentSignal, pngPalette, pngText,
-    iptc, xmp, opaqueMetadata, alphaSignal, cfaSignal, netpbmMaxValue, qoiColorSpace, animationControl, gifPalette
+    iptc, xmp, opaqueMetadata, alphaSignal, cfaSignal, netpbmMaxValue, qoiColorSpace, animationControl, gifPalette,
+    iconDirectory, iconPalette, iconAndMask
 }
 
 /// Encoded input or output access used by the codec.
@@ -195,7 +199,7 @@ static if (pngEnabled)
         [M.pngPalette, M.pngText, M.animationControl], FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
 }
 
-static if (bmpEnabled || tgaEnabled || netpbmEnabled || qoiEnabled || gifEnabled)
+static if (bmpEnabled || tgaEnabled || netpbmEnabled || qoiEnabled || gifEnabled || iconsEnabled)
 {
     import imageio.read : ImageReadLimits;
 }
@@ -261,6 +265,37 @@ static if (gifEnabled)
         FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
 }
 
+static if (iconsEnabled)
+{
+    static if (pngEnabled)
+        private immutable icoProfiles = [FormatProfile(V.icoDib4), FormatProfile(V.icoDib8),
+            FormatProfile(V.icoDib32), FormatProfile(V.icoPng)];
+    else
+        private immutable icoProfiles = [FormatProfile(V.icoDib4), FormatProfile(V.icoDib8),
+            FormatProfile(V.icoDib32)];
+
+    private immutable icoMetadata = [M.iconDirectory, M.iconPalette, M.iconAndMask, M.alphaSignal];
+    private immutable FormatCapabilities icoRead = FormatCapabilities(
+        icoProfiles, [L.paletteIndices, L.interleaved], [4, 8], icoMetadata,
+        FormatByteAccess.inputSlice, FormatRegionAccess.none,
+        ImageReadLimits.init.maximumPixels, ImageReadLimits.init.maximumEncodedBytes);
+    private immutable FormatCapabilities icoWrite = FormatCapabilities(
+        icoProfiles, [L.paletteIndices, L.interleaved], [4, 8], icoMetadata,
+        FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+
+    static if (pngEnabled)
+    {
+        private immutable icnsProfiles = [FormatProfile(V.icnsPng)];
+        private immutable FormatCapabilities icnsRead = FormatCapabilities(
+            icnsProfiles, [L.interleaved], [8], [M.iconDirectory, M.alphaSignal],
+            FormatByteAccess.inputSlice, FormatRegionAccess.none,
+            ImageReadLimits.init.maximumPixels, ImageReadLimits.init.maximumEncodedBytes);
+        private immutable FormatCapabilities icnsWrite = FormatCapabilities(
+            icnsProfiles, [L.interleaved], [8], [M.iconDirectory, M.alphaSignal],
+            FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+    }
+}
+
 /** Discover current built-in format-specific codec capabilities.
     These describe the bounded codecs, independently of dispatch via
     $(D writeImage). The arrays are immutable and may be retained.
@@ -315,6 +350,14 @@ FormatCapabilities formatCapabilities(ImageFormat format, ImageIODirection direc
         {
             case ImageFormat.gif: return reading ? gifRead : gifWrite;
         }
+        static if (iconsEnabled)
+        {
+            case ImageFormat.ico: return reading ? icoRead : icoWrite;
+        }
+        static if (iconsEnabled && pngEnabled)
+        {
+            case ImageFormat.icns: return reading ? icnsRead : icnsWrite;
+        }
         default: return FormatCapabilities.init;
     }
 }
@@ -354,6 +397,14 @@ package bool isCodecDisabled(ImageFormat format) @safe pure nothrow @nogc
         static if (!gifEnabled)
         {
             case ImageFormat.gif: return true;
+        }
+        static if (!iconsEnabled)
+        {
+            case ImageFormat.ico: return true;
+        }
+        static if (!iconsEnabled || !pngEnabled)
+        {
+            case ImageFormat.icns: return true;
         }
         default: return false;
     }
@@ -480,6 +531,18 @@ package FormatProbeResult probeImageBytes(scope const(ubyte)[] bytes,
         if (length < gif89.length)
             return FormatProbeResult(F.unknown, S.truncated);
         format = F.gif;
+    }
+    else if (header[0] == 0 || header[0] == 'i')
+    {
+        static immutable ubyte[4] ico = [0, 0, 1, 0];
+        static immutable ubyte[4] icns = ['i', 'c', 'n', 's'];
+        const signature = header[0] == 0 ? ico[] : icns[];
+        const matched = length < signature.length ? length : signature.length;
+        if (header[0 .. matched] != signature[0 .. matched])
+            return FormatProbeResult.init;
+        if (length < signature.length)
+            return FormatProbeResult(F.unknown, S.truncated);
+        format = header[0] == 0 ? F.ico : F.icns;
     }
     else if (header[0] == 'I' || header[0] == 'M')
     {

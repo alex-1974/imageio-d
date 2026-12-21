@@ -33,7 +33,7 @@ static if (pngEnabled)
     }
 
     package(imageio) PngScan scanPng(scope const(ubyte)[] file, scope MetadataEntry[] entries,
-        MetadataLimits limits, bool collect) @safe pure nothrow @nogc
+        MetadataLimits limits, bool collect, bool validateIdat = false) @safe pure nothrow @nogc
     {
         if (file.length < pngSignature.length)
             return pngError(E.truncatedInput);
@@ -65,7 +65,7 @@ static if (pngEnabled)
             if (p == 8 && code != 0x49484452) // IHDR
                 return pngError(E.malformedInput);
             // Pixel data belongs to the decoder's integrity check.
-            if (code != 0x49444154
+            if ((code != 0x49444154 || validateIdat)
                 && crc32(file[p + 4 .. end]) != unsignedValue(file[end .. end + 4]))
                 return pngError(E.checksumFailure);
 
@@ -100,6 +100,10 @@ static if (pngEnabled)
                     kind = K.transparency;
                     state = pngTransparency(png, length, paletteEntries, seenTransparency);
                     seenTransparency = true;
+                    break;
+                case 0x6163544c, 0x6663544c, 0x66644154: // acTL, fcTL, fdAT
+                    png.hasAnimationChunks = true;
+                    state = S.unsupported;
                     break;
                 case 0x65584966: kind = K.exif; break; // eXIf
                 case 0x69434350: kind = K.icc; break; // iCCP

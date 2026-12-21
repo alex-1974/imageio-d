@@ -1,0 +1,3 @@
+{
+  "benchmarks": ["ico-inspect", "ico-dib-read", "icns-png-read", "ico-write", "icns-write"]
+}

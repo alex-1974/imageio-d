@@ -11,6 +11,7 @@ import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled;
 
 public import imageio.region;
 public import imageio.animation;
+public import imageio.icon;
 public import imageio.io;
 public import imageio.format;
 public import imageio.metadata;

@@ -8,7 +8,7 @@ module imageio.animation;
 import imageio.core.selection : gifEnabled, pngEnabled;
 import imageio.format : FormatProbeStatus, ImageFormat, probeImageBytes;
 import imageio.io : ImageReadError, ImageWriteError, ImageWriteOptions, ImageWriteResult,
-    MetadataDisposition, MetadataPolicy, writeAtomically, writeEncodedBuffer;
+    MetadataDisposition, MetadataPolicy, writeAtomically;
 import imageio.read : ImageReadCost, ImageReadLimits, ImageReadPath, ImageWindow;
 import imageio.region : AlphaInfo, AlphaSignal, ByteOrder, ImageRegion, ImageRegionInfo,
     MetadataState, PixelLayout, PixelStorage, SampleFormat, SampleNumericType, SamplePacking,
@@ -307,24 +307,4 @@ package(imageio) AnimationFrameOutcome nativeAnimationFrame(AnimationFrameInspec
         pixels.length, 1);
     return AnimationFrameOutcome(frame,
         ImageRegion(info, rect.x, rect.y, pixels, null, PixelStorage.owned), cost);
-}
-
-package(imageio) struct AnimationSink
-{
-    ByteSink sink;
-    size_t limit;
-    ImageWriteResult result;
-
-    bool put(scope const(ubyte)[] bytes) @safe
-    {
-        if (bytes.length > limit - result.bytesWritten)
-        {
-            result.error = ImageWriteError.outputLimitExceeded;
-            return false;
-        }
-        const write = writeEncodedBuffer(sink, bytes);
-        result.bytesWritten += write.bytesWritten;
-        result.error = write.error;
-        return result.complete;
-    }
 }
