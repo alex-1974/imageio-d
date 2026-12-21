@@ -38,7 +38,8 @@ if (detected.status == FormatProbeStatus.recognized)
 ```
 
 The probe identifies classic TIFF, BigTIFF, JPEG, PNG, BMP, Netpbm and QOI from at most
-16 bytes. It distinguishes unknown signatures, truncated prefixes, malformed
+16 bytes and recognizes GIF87a/89a as an inspection-only container.
+It distinguishes unknown signatures, truncated prefixes, malformed
 fixed-header fields, transport failures and recognized containers with no
 codec for the requested direction. A signature identifies the container.
 Use the reader or inspector to validate its contents. Packed DIB and TGA
@@ -84,6 +85,21 @@ Existing TIFF callers can keep using `imageio.tiff.detectFormat`, which
 reports classic TIFF and BigTIFF as `ImageFormat.tiff`. The neutral probe
 reports them separately. `ImageFormat` is re-exported by `imageio.tiff`;
 exhaustive switches on it should account for the added enum values.
+
+## Animation API
+
+`inspectAnimation` reports sequence framing and `inspectAnimationFrame`
+reports a selected frame's rectangle, timing, disposal, blend and palette.
+`readAnimationFrame` decodes one owned, uncomposited APNG frame by index.
+`writeAnimation` and `writeAnimationFile` accept an ascending frame provider
+so a caller can reuse its sample buffer. The single-image PNG APIs read
+the default image, which APNG may keep outside the animation.
+
+The PNG build profile includes non-interlaced UInt8 RGBA and indexed APNG.
+GIF87a/89a signature and structure inspection expose frame and palette
+information without a GIF pixel codec. Refer to the
+[animation admission record](docs/research/ANIMATION_ADMISSION.md) for
+limits, format coverage and external verification.
 
 ## Compile-time codec selection
 

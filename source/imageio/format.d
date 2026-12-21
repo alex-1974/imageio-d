@@ -17,7 +17,8 @@ enum ImageFormat : ubyte
     dib,
     tga,
     netpbm,
-    qoi
+    qoi,
+    gif
 }
 
 /// Direction of the requested codec operation.
@@ -80,7 +81,7 @@ enum FormatMetadata : ubyte
 {
     tiffTags, geoKeyDirectory, geoAffineTags, noDataAscii, subIfdPresence,
     exif, icc, jpegComponentSignal, pngPalette, pngText,
-    iptc, xmp, opaqueMetadata, alphaSignal, cfaSignal, netpbmMaxValue, qoiColorSpace
+    iptc, xmp, opaqueMetadata, alphaSignal, cfaSignal, netpbmMaxValue, qoiColorSpace, animationControl
 }
 
 /// Encoded input or output access used by the codec.
@@ -181,17 +182,17 @@ package immutable ubyte[8] pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 
 static if (pngEnabled)
 {
-    private immutable pngProfiles = [FormatProfile(V.pngNonInterlaced)];
+    private immutable pngProfiles = [FormatProfile(V.pngNonInterlaced), FormatProfile(V.pngAnimation)];
 
     private immutable FormatCapabilities pngRead = FormatCapabilities(
         pngProfiles, [L.interleaved, L.packedGray, L.paletteIndices], [1, 2, 4, 8, 16],
-        [M.pngText, M.pngPalette, M.exif, M.icc, M.xmp, M.iptc, M.opaqueMetadata, M.alphaSignal],
+        [M.pngText, M.pngPalette, M.exif, M.icc, M.xmp, M.iptc, M.opaqueMetadata, M.alphaSignal, M.animationControl],
         FormatByteAccess.inputSlice, FormatRegionAccess.none,
         pngDefaultMaximumPixels);
 
     private immutable FormatCapabilities pngWrite = FormatCapabilities(
         pngProfiles, [L.interleaved, L.packedGray, L.paletteIndices], [1, 2, 4, 8, 16],
-        [M.pngPalette, M.pngText], FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
+        [M.pngPalette, M.pngText, M.animationControl], FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
 }
 
 static if (bmpEnabled || tgaEnabled || netpbmEnabled || qoiEnabled)
@@ -334,6 +335,7 @@ package bool isCodecDisabled(ImageFormat format) @safe pure nothrow @nogc
         {
             case ImageFormat.qoi: return true;
         }
+        case ImageFormat.gif: return true; // Structure inspection only.
         default: return false;
     }
 }
@@ -447,6 +449,18 @@ package FormatProbeResult probeImageBytes(scope const(ubyte)[] bytes,
         if (length < signature.length)
             return FormatProbeResult(F.unknown, S.truncated);
         format = F.qoi;
+    }
+    else if (header[0] == 'G')
+    {
+        enum gif87 = "GIF87a";
+        enum gif89 = "GIF89a";
+        const lengthToMatch = length < gif89.length ? length : gif89.length;
+        if (header[0 .. lengthToMatch] != cast(const(ubyte)[])gif87[0 .. lengthToMatch]
+            && header[0 .. lengthToMatch] != cast(const(ubyte)[])gif89[0 .. lengthToMatch])
+            return FormatProbeResult.init;
+        if (length < gif89.length)
+            return FormatProbeResult(F.unknown, S.truncated);
+        format = F.gif;
     }
     else if (header[0] == 'I' || header[0] == 'M')
     {
@@ -651,7 +665,7 @@ static if (tiffEnabled && pngEnabled && jpegEnabled)
         assert(jpeg.defaultMaximumPixels == JpegLimits.init.maxPixels);
         const png = formatCapabilities(F.png, direction);
         assert(png.supports(V.pngNonInterlaced));
-        assert(!png.supports(V.pngAdam7) && !png.supports(V.pngAnimation));
+        assert(!png.supports(V.pngAdam7) && png.supports(V.pngAnimation));
         assert(png.layouts.canFind(L.paletteIndices));
     }
 

@@ -51,7 +51,8 @@ enum ImageReadPath : ubyte
     tiffBlocks,       /// Only intersecting TIFF strips/tiles and technical tables.
     fullImageDecode,  /// PNG inflate or JPEG entropy decode over the full image.
     rasterRows,       /// Direct extraction from uncompressed rows.
-    qoiScan          /// Sequential QOI scan with window-only output.
+    qoiScan,         /// Sequential QOI scan with window-only output.
+    animationFrame   /// Full sequence framing scan and one native frame decode.
 }
 
 /** Work and output measured for a completed read.

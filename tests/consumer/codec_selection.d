@@ -40,6 +40,14 @@ void main(string[] args)
     checkFormat(ImageFormat.tiff, tiff, tiffHeader);
     checkFormat(ImageFormat.bigTiff, tiff, bigHeader);
     checkFormat(ImageFormat.png, png, pngHeader);
+    foreach (direction; [ImageIODirection.read, ImageIODirection.write])
+        assert(formatCapabilities(ImageFormat.png, direction).supports(FormatVariant.pngAnimation) == png);
+    if (!png)
+    {
+        assert(readAnimationFrame(pngHeader, 0).error == ImageReadError.unsupportedFormat);
+        assert(writeAnimation(new MemorySink, AnimationEncodeRequest(ImageFormat.png), null).error
+            == ImageWriteError.unsupportedFormat);
+    }
     checkFormat(ImageFormat.jpeg, jpeg, jpegHeader);
 
     checkRaster(ImageFormat.bmp, bmp);

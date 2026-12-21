@@ -3,7 +3,10 @@
 Status: 2026-10-28 research evidence, not public PNG support. Normative
 reference: [PNG Third Edition](https://www.w3.org/TR/png-3/).
 
-## Current read/write distinction
+Current APNG coverage on `develop` is recorded in the
+[animation admission record](ANIMATION_ADMISSION.md).
+
+## October 2026 read/write distinction
 
 | Variant | Native read probe | Write probe | Remaining decision |
 |---|---|---|---|

@@ -1,0 +1,3 @@
+{
+  "benchmarks": ["first-frame", "partial-frame", "write-apng"]
+}

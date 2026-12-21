@@ -10,7 +10,7 @@ The current research contract intentionally does not promise the following:
 - conversion of NoData into masks, alpha or zero values;
 - borrowed streaming regions with a lifetime beyond the callback;
 - complete progressive, CMYK, arbitrary JPEG colour and all TIFF variants;
-- Adam7/APNG and complete PNG ancillary-metadata transfer;
+- Adam7, automatic animation composition and complete PNG ancillary-metadata transfer;
 - a universal source scheduler, cache or cancellation framework;
 - a stable released package or frozen public API.
 
