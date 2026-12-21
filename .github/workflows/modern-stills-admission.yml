@@ -1,0 +1,28 @@
+name: Modern still-image research
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/imageio/io.d
+      - dub.sdl
+      - dub.selections.json
+      - tests/format-admission/modern-stills/**
+      - tools/check-format-admission.py
+      - docs/research/MODERN_STILLS_RESEARCH.md
+      - .github/workflows/format-admission.yml
+      - .github/workflows/modern-stills-admission.yml
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '39 5 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  modern-stills:
+    uses: ./.github/workflows/format-admission.yml
+    with:
+      suite: modern-stills

@@ -53,13 +53,17 @@ jobs:
           compiler: ${{ matrix.compiler }}
           dub: '1.40.0'
       - uses: actions/setup-python@v5
-        if: inputs.suite == 'webp-research'
+        if: inputs.suite == 'webp-research' || inputs.suite == 'modern-stills'
         with:
           python-version: '3.12'
       - name: Install the pinned WebP oracle
         if: inputs.suite == 'webp-research'
         run: |
           python3 -m pip install --only-binary=:all: Pillow==12.3.0
+      - name: Install the pinned HEIC, AVIF and JPEG XL oracles
+        if: inputs.suite == 'modern-stills'
+        run: |
+          python3 -m pip install --only-binary=:all: -r tests/format-admission/modern-stills/requirements.txt
       - name: Run corpus, robustness, and measurements
         env:
           SUITE: ${{ inputs.suite || 'tiff' }}
