@@ -53,7 +53,7 @@ jobs:
           compiler: ${{ matrix.compiler }}
           dub: '1.40.0'
       - uses: actions/setup-python@v5
-        if: inputs.suite == 'webp-research' || inputs.suite == 'modern-stills'
+        if: inputs.suite == 'webp-research' || inputs.suite == 'modern-stills' || inputs.suite == 'camera-raw'
         with:
           python-version: '3.12'
       - name: Install the pinned WebP oracle
@@ -64,6 +64,10 @@ jobs:
         if: inputs.suite == 'modern-stills'
         run: |
           python3 -m pip install --only-binary=:all: -r tests/format-admission/modern-stills/requirements.txt
+      - name: Install the pinned camera RAW oracles
+        if: inputs.suite == 'camera-raw'
+        run: |
+          python3 -m pip install --only-binary=:all: -r tests/format-admission/camera-raw/requirements.txt
       - name: Run corpus, robustness, and measurements
         env:
           SUITE: ${{ inputs.suite || 'tiff' }}
@@ -79,5 +83,7 @@ jobs:
         if: always()
         with:
           name: format-admission-${{ inputs.suite || 'tiff' }}-${{ matrix.compiler }}
-          path: evidence/format-admission/
+          path: |
+            evidence/format-admission/
+            !evidence/format-admission/corpus/camera/**
           if-no-files-found: error

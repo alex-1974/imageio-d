@@ -1,0 +1,38 @@
+[
+  {
+    "filename": "canon-a410.dng",
+    "source": "https://raw.pixls.us/getfile.php/1327/nice/Canon%20-%20Canon%20PowerShot%20A410%20-%2010bit%2010bit%20CHDK%20ver.%201.5.0%20%284%3A3%29.DNG",
+    "camera": "Canon Canon PowerShot A410",
+    "catalog_id": 1327,
+    "license": "CC0-1.0",
+    "bytes": 4219200,
+    "sha256": "f0d2fe47507fadf50008bddbc6bd2c5e39fddbe90cca6bca72dd360fa0e0eb38"
+  },
+  {
+    "filename": "blackmagic.dng",
+    "source": "https://raw.pixls.us/getfile.php/2433/nice/Blackmagic%20-%20Pocket%20Cinema%20Camera%20-%2012bit%20%2816%3A9%29.dng",
+    "camera": "Blackmagic Pocket Cinema Camera",
+    "catalog_id": 2433,
+    "license": "CC0-1.0",
+    "bytes": 2302016,
+    "sha256": "0ce97c657f9f1084cc25f313854bd1d1d8579a76f6b6bde2d2f19b5bceede4c4"
+  },
+  {
+    "filename": "nikon14.nef",
+    "source": "https://raw.pixls.us/getfile.php/5205/nice/Nikon%20-%20D3S%20-%2014bit%2014bit%20uncompressed%20%283%3A2%29.NEF",
+    "camera": "Nikon D3S",
+    "catalog_id": 5205,
+    "license": "CC0-1.0",
+    "bytes": 26075296,
+    "sha256": "6330d1ab9adaa65de609c2c6cb29948b85579be215de71385db63520825d0db8"
+  },
+  {
+    "filename": "nikon12.nef",
+    "source": "https://raw.pixls.us/getfile.php/5208/nice/Nikon%20-%20D3S%20-%2012bit%2012bit%20uncompressed%20%283%3A2%29.NEF",
+    "camera": "Nikon D3S",
+    "catalog_id": 5208,
+    "license": "CC0-1.0",
+    "bytes": 19986368,
+    "sha256": "cb7f0877f20d32e8590c0c0889fb365f73037227eb565cf2629cd9725ead6e0a"
+  }
+]

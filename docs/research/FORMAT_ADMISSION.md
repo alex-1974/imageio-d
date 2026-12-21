@@ -42,6 +42,8 @@ The [WebP research record](WEBP_RESEARCH.md) qualifies RIFF inspection and
 records separate VP8L read and write experiments.
 The [HEIF, AVIF and JPEG XL record](MODERN_STILLS_RESEARCH.md) applies the
 container and independent oracle gates to modern still-image research.
+The [camera RAW record](CAMERA_RAW_RESEARCH.md) qualifies native DNG and
+selected NEF mosaics and a narrow DNG re-export in research.
 
 ## Reusable CI job
 
