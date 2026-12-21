@@ -13,12 +13,9 @@ static if (pngEnabled)
     import imageio.animation;
     import imageio.format : ImageFormat, pngSignature;
     import imageio.io : ImageReadError, ImageWriteError, ImageWriteResult,
-        checkSourceRows, writeEncodedBuffer;
+        checkSourceRows;
     import imageio.png_read : unfilterRow;
-    import imageio.read : ImageReadCost, ImageReadPath, ImageWindow, windowFits;
-    import imageio.region : AlphaInfo, AlphaSignal, ByteOrder, ImageRegion, ImageRegionInfo,
-        MetadataState, PixelLayout, PixelStorage, SampleFormat, SampleNumericType, SamplePacking,
-        SampleRepresentation, SourceModel;
+    import imageio.read : ImageWindow, windowFits;
     import transport : ByteSink;
 
     private alias E = ImageReadError;
@@ -297,68 +294,33 @@ static if (pngEnabled)
             pixels[y * stride .. (y + 1) * stride] = current[1 .. $];
         }
 
-        auto info = ImageRegionInfo(rect.width, rect.height, components, SampleFormat.u8,
-            PixelLayout.interleaved, stride, components);
-        info.sourceModel = indexed ? SourceModel.unknown : SourceModel.rgb;
-        info.representation.samples = SampleRepresentation(SampleNumericType.unsignedInteger,
-            8, SamplePacking.byteAligned, ByteOrder.notApplicable, MetadataState.known);
-        info.representation.palette = indexed ? MetadataState.known : MetadataState.absent;
-        info.representation.cfa = MetadataState.absent;
-        info.representation.alpha = AlphaInfo(MetadataState.absent);
-        if (!indexed)
-            info.representation.alpha = AlphaInfo(MetadataState.known, AlphaSignal.unassociated, 3);
-        else
-            foreach (ref entry; frame.palette.entries[0 .. frame.palette.length])
-                if (entry[3] != 255)
-                {
-                    info.representation.alpha = AlphaInfo(MetadataState.known, AlphaSignal.paletteTable);
-                    break;
-                }
-
-        const cost = ImageReadCost(ImageReadPath.animationFrame, encoded.length, pixels.length,
-            pixels.length, 1);
-        return AnimationFrameOutcome(frame,
-            ImageRegion(info, rect.x, rect.y, pixels, null, PixelStorage.owned), cost);
+        return nativeAnimationFrame(frame, pixels, encoded.length);
     }
 
-    private struct Output
+    private bool chunk(ref AnimationSink output, uint type, scope const(ubyte)[] data,
+        scope const(ubyte)[] prefix = null) @safe
     {
-        ByteSink sink;
-        size_t limit;
-        ImageWriteResult result;
-
-        bool put(scope const(ubyte)[] bytes) @safe
+        const size = cast(ulong)data.length + prefix.length;
+        if (size > int.max || size + 12 > output.limit - output.result.bytesWritten)
         {
-            const write = writeEncodedBuffer(sink, bytes);
-            result.bytesWritten += write.bytesWritten;
-            result.error = write.error;
-            return result.complete;
+            output.result.error = W.outputLimitExceeded;
+            return false;
         }
 
-        bool chunk(uint type, scope const(ubyte)[] data, scope const(ubyte)[] prefix = null) @safe
-        {
-            const size = cast(ulong)data.length + prefix.length;
-            if (size > int.max || size + 12 > limit - result.bytesWritten)
-            {
-                result.error = W.outputLimitExceeded;
-                return false;
-            }
-
-            ubyte[8] header;
-            put32(header[], 0, cast(uint)size);
-            put32(header[], 4, type);
-            Crc32 crc;
-            crc.update(header[4 .. $]);
-            crc.update(prefix);
-            crc.update(data);
-            ubyte[4] checksum;
-            put32(checksum[], 0, crc.value);
-            return put(header[]) && (prefix.length == 0 || put(prefix))
-                && (data.length == 0 || put(data)) && put(checksum[]);
-        }
+        ubyte[8] header;
+        put32(header[], 0, cast(uint)size);
+        put32(header[], 4, type);
+        Crc32 crc;
+        crc.update(header[4 .. $]);
+        crc.update(prefix);
+        crc.update(data);
+        ubyte[4] checksum;
+        put32(checksum[], 0, crc.value);
+        return output.put(header[]) && (prefix.length == 0 || output.put(prefix))
+            && (data.length == 0 || output.put(data)) && output.put(checksum[]);
     }
 
-    private bool writePalette(ref Output output, in AnimationPalette palette) @safe
+    private bool writePalette(ref AnimationSink output, in AnimationPalette palette) @safe
     {
         ubyte[768] rgb;
         ubyte[256] alpha;
@@ -391,7 +353,7 @@ static if (pngEnabled)
         if (options.sharedOptions.maximumOutputBytes < pngSignature.length)
             return ImageWriteResult(W.outputLimitExceeded);
 
-        Output output = Output(sink, options.sharedOptions.maximumOutputBytes);
+        auto output = AnimationSink(sink, options.sharedOptions.maximumOutputBytes);
         ubyte[13] header;
         put32(header[], 0, request.width);
         put32(header[], 4, request.height);
@@ -419,7 +381,8 @@ static if (pngEnabled)
             if (!windowFits(rect, request.width, request.height)
                 || (index == 0 && rect != ImageWindow(0, 0, request.width, request.height)))
                 return ImageWriteResult(W.invalidDimensions, output.result.bytesWritten);
-            if (frame.control.disposal > AnimationDisposal.previous || frame.control.blend > AnimationBlend.over)
+            if (frame.control.disposal > AnimationDisposal.previous || frame.control.blend > AnimationBlend.over
+                || frame.palette.length != 0)
                 return ImageWriteResult(W.unsupportedRepresentation, output.result.bytesWritten);
 
             const row = cast(ulong)rect.width * components;

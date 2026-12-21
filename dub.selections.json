@@ -1,8 +1,8 @@
 {
 	"fileVersion": 1,
 	"versions": {
+		"compression-d": {"version":"0135b00d560d4387a2345dfccaa4bb0f7f1d9d67","repository":"git+https://github.com/alex-1974/compression-d.git"},
 		"containers-d": "0.3.1",
-		"compression-d": "0.3.0",
 		"error-d": "0.4.2",
 		"transport-d": "0.2.3"
 	}

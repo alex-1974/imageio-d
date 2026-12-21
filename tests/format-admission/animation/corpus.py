@@ -77,25 +77,119 @@ def apng(width, height, controls, frames, indexed=False, poster=None, plays=3):
     return result + chunk(b"IEND")
 
 
-def gif_fixture():
-    # The fixture writer uses a clear for each literal. No shared decoder is involved.
-    def image(width, height, x, y, indices, palette=None, interlaced=False):
-        flags = (0x81 if palette else 0) | (0x40 if interlaced else 0)
-        descriptor = b"," + struct.pack("<HHHHB", x, y, width, height, flags)
-        if palette:
-            descriptor += bytes(c for rgb in palette for c in rgb[:3])
-        codes = [item for index in indices for item in (4, index)] + [5]
-        word = sum(code << (3 * i) for i, code in enumerate(codes))
-        payload = word.to_bytes((len(codes) * 3 + 7) // 8, "little")
-        return descriptor + bytes([2, len(payload)]) + payload + b"\0"
+GIF_CONTROLS = (
+    (5, 4, 0, 0, 10, 1, None),
+    (3, 2, 1, 1, 3, 2, 2),
+    (2, 3, 0, 0, 15, 3, None),
+)
+GIF_LOCAL = (*PALETTE[1:], PALETTE[0])
+GIF_FRAMES = (bytes(20), bytes([1, 2, 1, 2, 1, 2]), bytes([3, 1, 0, 1, 2, 3]))
 
-    header = b"GIF89a" + struct.pack("<HHBBB", 5, 4, 0x81, 0, 0)
-    header += bytes(c for rgb in PALETTE for c in rgb[:3])
-    loop = b"!\xff\x0bNETSCAPE2.0\x03\x01\x02\x00\x00"
-    gce0 = b"!\xf9\x04\x04\x0a\x00\x00\x00"
-    gce1 = b"!\xf9\x04\x09\x03\x00\x02\x00"
-    return (header + loop + gce0 + image(5, 4, 0, 0, [0] * 20)
-            + gce1 + image(3, 2, 1, 1, [1, 2, 1, 2, 1, 2], (*PALETTE[1:], PALETTE[0]), interlaced=True) + b";")
+
+def gif_palette(palette):
+    return bytes(c for rgb in palette for c in rgb[:3])
+
+
+def gif_image(width, height, x, y, indices, palette=None, interlaced=False, payload=None):
+    flags = (0x81 if palette else 0) | (0x40 if interlaced else 0)
+    descriptor = b"," + struct.pack("<HHHHB", x, y, width, height, flags)
+    if palette:
+        descriptor += gif_palette(palette)
+    if payload is None:
+        if interlaced:
+            order = [row for start, step in ((0, 8), (4, 8), (2, 4), (1, 2))
+                     for row in range(start, height, step)]
+            indices = b"".join(indices[y * width:(y + 1) * width] for y in order)
+        # An independent literal encoder resends Clear before each input index.
+        codes = [item for index in indices for item in (4, index)] + [5]
+        packed = bytearray((len(codes) * 3 + 7) // 8)
+        for i, code in enumerate(codes):
+            for bit in range(3):
+                position = i * 3 + bit
+                packed[position // 8] |= ((code >> bit) & 1) << (position % 8)
+        payload = bytes(packed)
+    blocks = b"".join(bytes([len(payload[i:i + 255])]) + payload[i:i + 255]
+                      for i in range(1, len(payload), 255))
+    # The first block contains one byte to split the earliest code sequence.
+    return descriptor + b"\x02\x01" + payload[:1] + blocks + b"\0"
+
+
+def gif_header(width, height):
+    return b"GIF89a" + struct.pack("<HHBBB", width, height, 0x81, 0, 0) + gif_palette(PALETTE)
+
+
+def gif_fixture():
+    result = gif_header(WIDTH, HEIGHT) + b"!\xff\x0bNETSCAPE2.0\x03\x01\x02\x00\x00"
+    for index, (width, height, x, y, delay, dispose, transparent) in enumerate(GIF_CONTROLS):
+        result += b"!\xf9\x04" + struct.pack("<BHBx", (dispose << 2) | (transparent is not None),
+                                                 delay, transparent or 0)
+        result += gif_image(width, height, x, y, GIF_FRAMES[index],
+                            GIF_LOCAL if index == 1 else None, interlaced=index == 1)
+    return result + b";"
+
+
+def independent_gif_payload(data, minimum):
+    clear = 1 << minimum
+    base = [bytes([index]) for index in range(clear)] + [None, None]
+    table = base.copy()
+    stream = int.from_bytes(data, "little")
+    remaining_bits = len(data) * 8
+    previous = None
+    samples = bytearray()
+    while True:
+        width = min(12, max(minimum + 1, len(table).bit_length()))
+        assert remaining_bits >= width
+        code = stream & ((1 << width) - 1)
+        stream >>= width
+        remaining_bits -= width
+        if code == clear + 1:
+            assert remaining_bits < 8
+            return bytes(samples)
+        if code == clear:
+            table = base.copy()
+            previous = None
+            continue
+        if code == len(table):
+            assert previous is not None
+            phrase = previous + previous[:1]
+        else:
+            assert code < len(table)
+            phrase = table[code]
+        if previous is not None and len(table) < 4096:
+            table.append(previous + phrase[:1])
+        samples.extend(phrase)
+        previous = phrase
+
+
+def check_gif_written(path):
+    data = path.read_bytes()
+    assert data[:6] == b"GIF89a"
+    assert struct.unpack_from("<HH", data, 6) == (WIDTH, HEIGHT)
+    assert data[10] & 0x87 == 0x81 and data[11] == 0
+    assert data[13:25] == gif_palette(PALETTE)
+    assert data[25:44] == b"!\xff\x0bNETSCAPE2.0\x03\x01\x02\x00\x00"
+    offset = 44
+    for index, (width, height, x, y, delay, disposal, transparent) in enumerate(GIF_CONTROLS):
+        assert data[offset:offset + 3] == b"!\xf9\x04"
+        expected = ((disposal << 2) | (transparent is not None), delay, transparent or 0, 0)
+        assert struct.unpack_from("<BHBB", data, offset + 3) == expected
+        assert data[offset + 8] == ord(",")
+        flags = 0x81 if index == 1 else 0
+        assert struct.unpack_from("<HHHHB", data, offset + 9) == (x, y, width, height, flags)
+        offset += 18
+        if index == 1:
+            assert data[offset:offset + 12] == gif_palette(GIF_LOCAL)
+            offset += 12
+        minimum = data[offset]
+        offset += 1
+        payload = bytearray()
+        while data[offset] != 0:
+            length = data[offset]
+            payload.extend(data[offset + 1:offset + 1 + length])
+            offset += length + 1
+        offset += 1
+        assert independent_gif_payload(payload, minimum) == GIF_FRAMES[index]
+    assert data[offset:] == b";"
 
 
 def iter_chunks(data):
@@ -135,6 +229,24 @@ def fixtures():
     inputs["poster.raw"] = poster
     inputs["headers.gif"] = gif_fixture()
     inputs["short.gif"] = inputs["headers.gif"][:-1]
+    inputs["extra.gif"] = inputs["headers.gif"] + b";"
+    for index, frame in enumerate(GIF_FRAMES):
+        inputs[f"gif-{index}.raw"] = frame
+    interlace = bytes((7 * x + 3 * y + x * y) % 4 for y in range(17) for x in range(13))
+    inputs["interlace.raw"] = interlace
+    inputs["interlace.gif"] = gif_header(13, 17) + gif_image(13, 17, 0, 0, interlace, interlaced=True) + b";"
+    # Early EOI with valid sub-block framing and a stream missing EOI.
+    inputs["short-pixels.gif"] = gif_header(2, 1) + gif_image(2, 1, 0, 0, b"\0") + b";"
+    inputs["missing-eoi.gif"] = gif_header(1, 1) + gif_image(1, 1, 0, 0, b"", payload=b"\x04") + b";"
+    invalid_index = gif_header(1, 1)
+    invalid_index = invalid_index[:10] + b"\x80" + invalid_index[11:19]
+    inputs["bad-index.gif"] = invalid_index + gif_image(1, 1, 0, 0, b"\x02") + b";"
+    large_gif = bytes((x // 8 + y) % 4 for y in range(LARGE_HEIGHT) for x in range(LARGE_WIDTH))
+    inputs["large-gif.raw"] = large_gif
+    inputs["large.gif"] = (gif_header(LARGE_WIDTH, LARGE_HEIGHT)
+                           + gif_image(LARGE_WIDTH, LARGE_HEIGHT, 0, 0, large_gif)
+                           + gif_image(129, 71, 23, 41, bytes(129 * 71))
+                           + b";")
 
     good = inputs["rgba.png"]
     inputs.update({
@@ -256,18 +368,28 @@ def verify(corpus, output, external=False):
         print(f"{path.name}: sequence, controls, palette and raw frames match")
         if external:
             verify_external_frames(path, corpus, indexed)
+    gif = output.parent / "gif-output.gif"
+    check_gif_written(gif)
+    print("gif-output.gif: control blocks, palettes, sub-blocks and raw indices match")
     if external:
         import PIL
         from PIL import Image
 
-        with Image.open(corpus / "headers.gif") as image:
-            assert image.n_frames == 2 and image.info["loop"] == 2
-            image.seek(1)
-            assert image.info["duration"] == 30 and image.disposal_method == 2
-            assert image.dispose_extent == (1, 1, 4, 3)
+        with Image.open(corpus / "headers.gif") as reference, Image.open(gif) as actual:
+            assert reference.n_frames == actual.n_frames == len(GIF_CONTROLS)
+            assert reference.info["loop"] == actual.info["loop"] == 2
+            for index, (width, height, x, y, delay, disposal, _) in enumerate(GIF_CONTROLS):
+                reference.seek(index)
+                actual.seek(index)
+                assert actual.info["duration"] == delay * 10
+                assert actual.disposal_method == disposal
+                assert actual.dispose_extent == (x, y, x + width, y + height)
+                assert actual.convert("RGBA").tobytes() == reference.convert("RGBA").tobytes()
+        with Image.open(corpus / "interlace.gif") as image:
+            assert image.tobytes() == (corpus / "interlace.raw").read_bytes()
         ffmpeg = subprocess.check_output(["ffmpeg", "-version"], text=True).splitlines()[0]
         print(f"{ffmpeg}: composited RGBA and indexed APNG frames verified")
-        print(f"Pillow {PIL.__version__}: APNG controls and GIF metadata verified")
+        print(f"Pillow {PIL.__version__}: APNG controls, GIF interlace and GIF playback verified")
 
 
 if __name__ == "__main__":

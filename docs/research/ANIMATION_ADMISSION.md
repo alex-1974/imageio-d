@@ -66,31 +66,54 @@ PNG filtering reuses ImageIO code. CRC and zlib are supplied by the
 published compression-d dependency. There are no additional runtime
 dependencies.
 
-## GIF structure and dependency gate
+## GIF reading
 
-`inspectAnimation` and `inspectAnimationFrame` accept GIF87a/89a logical
-screens with global or local colour tables, image rectangles and image
-data sub-blocks. Graphics controls expose hundredths-of-a-second timing,
-transparency, disposal and interlace. The NETSCAPE and ANIMEXTS repeat
-declaration is retained separately from APNG's total play count. The
-inspector checks framing and the selected colour table without interpreting
-LZW packets. Interactive rendering and Plain Text extensions are outside
-this scope.
+- Read GIF87a/89a with global or local colour tables, native palette
+  indices, and both sequential and interlaced rows. An interlaced frame is
+  returned in top-down logical row order. The active palette preserves
+  the transparent entry as straight RGBA with alpha zero. The sequence
+  exposes the global background and native NETSCAPE/ANIMEXTS repeat count.
+- Validate image rectangles, graphics controls, palette bounds, image-data
+  sub-blocks and the trailer. The GIF frame count comes from the inspected
+  image descriptors. A missing trailer, extra resource bytes, an invalid
+  selected index, excess frames and invalid LZW data return typed errors.
+- Decode only the requested frame. Its joined LZW payload is charged to
+  the scratch budget, and its owned indices to the output and pixel
+  budgets. Compression state is fixed-size. Interlace passes write
+  directly into their output rows without accumulating another frame.
+- Plain Text rendering, user-input-dependent timing and external tables
+  are deferred. The consumer controls optional presentation composition.
 
-[GIF89a Appendix F](https://www.w3.org/Graphics/GIF/spec-gif89a.txt) requires
-a variable initial code size and LSB-first GIF LZW. The released
-[compression-d 0.3.0 LZW module](https://github.com/alex-1974/compression-d/blob/v0.3.0/source/compression/lzw.d)
-decodes the distinct TIFF variant with fixed initial codes, MSB order and
-early code growth. It offers no GIF encoder or decoder. GIF pixel reading
-and writing remain open in #39 pending qualification of GIF LZW in its
-compression owner. A GIF signature is therefore reported as unavailable
-for pixel I/O even though sequence inspection is available.
+## GIF writing
+
+- Write GIF89a using native UInt8 indexed rows, a global table of 2–256
+  entries (a power of two), and optional local tables. A table supports one
+  fully transparent index with other entries opaque. Rendering semantics
+  use source for opaque frames and over for frames with a transparent index.
+- Preserve partial frame rectangles, the logical-screen background,
+  disposal and delays representable in whole centiseconds. A requested
+  play count of one omits the repeat extension and zero repeats indefinitely.
+  For counts from 2 through 65,536, the stored repeat count is total plays
+  minus one. Writes use sequential row order.
+- Use the common provider, scratch, output-budget and atomic file contracts.
+  The writer retains at most one frame's compact rows and LZW output.
+  It emits length-prefixed sub-blocks and preserves partial sink byte
+  counts. The caller decides how to handle metadata outside these controls.
+
+[GIF89a Appendix F](https://www.w3.org/Graphics/GIF/spec-gif89a.txt) defines
+the GIF packet encoding. The allocation-free GIF LZW implementation
+belongs to compression-d. DUB pins the CI-qualified
+[compression-d commit](https://github.com/alex-1974/compression-d/commit/0135b00d560d4387a2345dfccaa4bb0f7f1d9d67)
+on top of its published v0.3.0 baseline. The GIF-specific family exposes
+`gifAnimation`. Still-image consumers can select other codec families and
+retain GIF structure inspection. No GIF codec code is duplicated in ImageIO.
 
 ## Qualification
 
 The [corpus manifest](../../tests/format-admission/animation/corpus.sha256)
 pins independently generated RGBA and indexed animations, split data
-chunks, nonzero PNG row filters, a separate poster and GIF header controls.
+chunks, nonzero PNG row filters, a separate poster, GIF partial frames,
+interlaced rows and sub-block boundaries.
 Tests cover raw frame rectangles, transparency, timing, all three APNG
 disposals, both blend operations, provider reuse, short writes, atomic
 publication, owned sample lifetime and selected-frame limits. Wrong frame
@@ -101,7 +124,9 @@ The independent Python writer oracle verifies all raw frame bytes, header
 fields, controls, CRCs, palettes and sequence numbers. FFmpeg 8.1.2-2ubuntu2
 independently renders both APNG outputs and matches the expected composited
 frames. Pillow 12.3.0 independently checks APNG timing and controls and
-reopens the GIF inspection fixture. FFmpeg supplies the indexed APNG
+matches both the interlaced GIF fixture indices and the output GIF
+playback against an independent GIF fixture. The Python oracle also parses
+GIF controls and palettes and separately decodes the writer’s LZW stream. FFmpeg supplies the indexed APNG
 presentation check because Pillow renders indexed disposal-to-background
 with palette entry zero in this fixture.
 
@@ -138,3 +163,13 @@ Local medians on Linux x86-64, Intel Core i7-9750H, LDC 1.41.0 and DUB 1.40.0.
 Each read scans the same 2,150 encoded bytes and decodes one zlib stream.
 The provider-backed writer encodes 564,000 native sample bytes into a
 4,688-byte animation for this repeated-colour fixture.
+
+The GIF workloads use a 513×257 four-colour canvas and a 129×71 update.
+The read selects the full first frame from a 106,219-byte independent
+literal stream. Its output is 131,841 indices. The writer emits 4,101
+bytes for 141,000 input indices across both frames.
+
+| GIF workload | Median ms/call | Median peak RSS KiB |
+|---|---:|---:|
+| Decode first frame | 4.018 | 8052 |
+| Encode both frames | 0.699 | 8128 |

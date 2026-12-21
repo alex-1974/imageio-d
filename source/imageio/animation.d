@@ -5,12 +5,14 @@
  */
 module imageio.animation;
 
-import imageio.core.selection : pngEnabled;
+import imageio.core.selection : gifEnabled, pngEnabled;
 import imageio.format : FormatProbeStatus, ImageFormat, probeImageBytes;
 import imageio.io : ImageReadError, ImageWriteError, ImageWriteOptions, ImageWriteResult,
-    MetadataDisposition, MetadataPolicy, writeAtomically;
-import imageio.read : ImageReadCost, ImageReadLimits, ImageWindow;
-import imageio.region : ImageRegion;
+    MetadataDisposition, MetadataPolicy, writeAtomically, writeEncodedBuffer;
+import imageio.read : ImageReadCost, ImageReadLimits, ImageReadPath, ImageWindow;
+import imageio.region : AlphaInfo, AlphaSignal, ByteOrder, ImageRegion, ImageRegionInfo,
+    MetadataState, PixelLayout, PixelStorage, SampleFormat, SampleNumericType, SamplePacking,
+    SampleRepresentation, SourceModel;
 import transport : ByteSink;
 
 /// Pixel storage within a raw frame rectangle.
@@ -136,8 +138,9 @@ private AnimationFrameInspection inspectSequence(scope const(ubyte)[] encoded, b
         return animationFailure(ImageReadError.sizeLimit, probe.format);
     if (probe.format == ImageFormat.gif)
     {
-        import imageio.formats.gif.animation : inspectGif;
-        return inspectGif(encoded, selectFrame, index, limits.maximumFrames);
+        import imageio.formats.gif.animation : GifFrameRange, inspectGif;
+        GifFrameRange data;
+        return inspectGif(encoded, selectFrame, index, limits.maximumFrames, data);
     }
     static if (pngEnabled)
         if (probe.format == ImageFormat.png && probe.status == FormatProbeStatus.recognized)
@@ -161,6 +164,12 @@ AnimationFrameOutcome readAnimationFrame(scope const(ubyte)[] encoded, size_t in
         {
             import imageio.formats.png.animation : readApngFrame;
             return readApngFrame(encoded, index, limits);
+        }
+    static if (gifEnabled)
+        if (probe.format == ImageFormat.gif && probe.status == FormatProbeStatus.recognized)
+        {
+            import imageio.formats.gif.animation : readGifFrame;
+            return readGifFrame(encoded, index, limits);
         }
     return AnimationFrameOutcome(animationFailure(animationProbeError(probe.status), probe.format));
 }
@@ -190,7 +199,8 @@ struct AnimationEncodeRequest
     uint frameCount;
     uint playCount; /// Zero means indefinite playback.
     AnimationPixelFormat pixels;
-    AnimationPalette palette; /// APNG uses one global table for indexed sequences.
+    AnimationPalette palette; /// Global table for indexed sequences.
+    ubyte backgroundIndex;    /// GIF logical-screen background index.
 }
 
 struct AnimationFrameInput
@@ -198,6 +208,7 @@ struct AnimationFrameInput
     AnimationFrameControl control;
     const(ubyte)[] data;
     size_t rowStride;
+    AnimationPalette palette; /// Optional GIF local table. Empty uses the global table.
 }
 
 /** Supplies a frame for the duration of its encode. The writer invokes the
@@ -217,7 +228,7 @@ struct AnimationWriteOptions
 ImageWriteResult writeAnimation(ByteSink sink, in AnimationEncodeRequest request,
     scope AnimationFrameProvider provider, AnimationWriteOptions options = AnimationWriteOptions.init) @safe
 {
-    if (request.format != ImageFormat.png || !pngEnabled)
+    if (!animationWritable(request.format))
         return ImageWriteResult(ImageWriteError.unsupportedFormat);
     if (sink is null)
         return ImageWriteResult(ImageWriteError.sinkFailure);
@@ -226,25 +237,94 @@ ImageWriteResult writeAnimation(ByteSink sink, in AnimationEncodeRequest request
     if (options.hasUnmappedMetadata && options.sharedOptions.metadata == MetadataPolicy.rejectLoss)
         return ImageWriteResult(ImageWriteError.metadataRejected);
 
-    static if (pngEnabled)
+    ImageWriteResult result;
+    switch (request.format)
     {
-        import imageio.formats.png.animation : writeApng;
-        auto result = writeApng(sink, request, provider, options);
-        if (result.complete && options.hasUnmappedMetadata)
-            result.metadata = MetadataDisposition.discarded;
-        return result;
+        static if (pngEnabled)
+        {
+            case ImageFormat.png:
+                import imageio.formats.png.animation : writeApng;
+                result = writeApng(sink, request, provider, options);
+                break;
+        }
+        static if (gifEnabled)
+        {
+            case ImageFormat.gif:
+                import imageio.formats.gif.writer : writeGif;
+                result = writeGif(sink, request, provider, options);
+                break;
+        }
+        default:
+            return ImageWriteResult(ImageWriteError.unsupportedFormat);
     }
-    else
-        return ImageWriteResult(ImageWriteError.unsupportedFormat);
+    if (result.complete && options.hasUnmappedMetadata)
+        result.metadata = MetadataDisposition.discarded;
+    return result;
+}
+
+private bool animationWritable(ImageFormat format) @safe pure nothrow @nogc
+{
+    return (pngEnabled && format == ImageFormat.png) || (gifEnabled && format == ImageFormat.gif);
 }
 
 /// Publish the completed animation through the shared atomic file writer.
 ImageWriteResult writeAnimationFile(string path, in AnimationEncodeRequest request,
     scope AnimationFrameProvider provider, AnimationWriteOptions options = AnimationWriteOptions.init) @safe
 {
-    if (request.format != ImageFormat.png || !pngEnabled)
+    if (!animationWritable(request.format))
         return ImageWriteResult(ImageWriteError.unsupportedFormat);
     return writeAtomically(path, (ByteSink sink) @safe {
         return writeAnimation(sink, request, provider, options);
     });
+}
+
+
+package(imageio) AnimationFrameOutcome nativeAnimationFrame(AnimationFrameInspection frame,
+    ubyte[] pixels, size_t encodedBytes) @safe
+{
+    const rect = frame.control.rectangle;
+    const indexed = frame.sequence.pixels == AnimationPixelFormat.indexed8;
+    const components = indexed ? 1 : 4;
+    auto info = ImageRegionInfo(rect.width, rect.height, components, SampleFormat.u8,
+        PixelLayout.interleaved, rect.width * components, components);
+    info.sourceModel = indexed ? SourceModel.unknown : SourceModel.rgb;
+    info.representation.samples = SampleRepresentation(SampleNumericType.unsignedInteger,
+        8, SamplePacking.byteAligned, ByteOrder.notApplicable, MetadataState.known);
+    info.representation.palette = indexed ? MetadataState.known : MetadataState.absent;
+    info.representation.cfa = MetadataState.absent;
+    info.representation.alpha = AlphaInfo(MetadataState.absent);
+    if (!indexed)
+        info.representation.alpha = AlphaInfo(MetadataState.known, AlphaSignal.unassociated, 3);
+    else
+        foreach (ref entry; frame.palette.entries[0 .. frame.palette.length])
+            if (entry[3] != 255)
+            {
+                info.representation.alpha = AlphaInfo(MetadataState.known, AlphaSignal.paletteTable);
+                break;
+            }
+
+    const cost = ImageReadCost(ImageReadPath.animationFrame, encodedBytes, pixels.length,
+        pixels.length, 1);
+    return AnimationFrameOutcome(frame,
+        ImageRegion(info, rect.x, rect.y, pixels, null, PixelStorage.owned), cost);
+}
+
+package(imageio) struct AnimationSink
+{
+    ByteSink sink;
+    size_t limit;
+    ImageWriteResult result;
+
+    bool put(scope const(ubyte)[] bytes) @safe
+    {
+        if (bytes.length > limit - result.bytesWritten)
+        {
+            result.error = ImageWriteError.outputLimitExceeded;
+            return false;
+        }
+        const write = writeEncodedBuffer(sink, bytes);
+        result.bytesWritten += write.bytesWritten;
+        result.error = write.error;
+        return result.complete;
+    }
 }

@@ -18,6 +18,12 @@ private immutable AnimationFrameControl[] controls = [
     AnimationFrameControl(ImageWindow(4, 3, 1, 1), AnimationDelay(7, 100), D.keep, B.over),
 ];
 
+private immutable AnimationFrameControl[] gifControls = [
+    AnimationFrameControl(ImageWindow(0, 0, 5, 4), AnimationDelay(10, 100), D.keep, B.source),
+    AnimationFrameControl(ImageWindow(1, 1, 3, 2), AnimationDelay(3, 100), D.background, B.over),
+    AnimationFrameControl(ImageWindow(0, 0, 2, 3), AnimationDelay(15, 100), D.previous, B.source),
+];
+
 private final class ShortSink : ByteSink
 {
     private size_t calls;
@@ -45,8 +51,8 @@ private AnimationPalette makePalette() @safe
     return palette;
 }
 
-private void checkRegion(AnimationFrameOutcome result, AnimationFrameControl control,
-    scope const(ubyte)[] raw, bool indexed)
+private void checkRegion(const AnimationFrameOutcome result, AnimationFrameControl control,
+    scope const(ubyte)[] raw, bool indexed, bool transparent = true)
 {
     assert(result.complete && result.inspection.control == control, result.error.to!string);
     const rect = control.rectangle;
@@ -56,8 +62,11 @@ private void checkRegion(AnimationFrameOutcome result, AnimationFrameControl con
     assert(region.info.componentCount == (indexed ? 1 : 4));
     assert(region.info.sampleFormat == SampleFormat.u8 && region.info.layout == PixelLayout.interleaved);
     assert(region.storage == PixelStorage.owned && region.data == raw && region.planes.length == 0);
-    assert(region.info.representation.alpha.signal
-        == (indexed ? AlphaSignal.paletteTable : AlphaSignal.unassociated));
+    if (transparent)
+        assert(region.info.representation.alpha.signal
+            == (indexed ? AlphaSignal.paletteTable : AlphaSignal.unassociated));
+    else
+        assert(region.info.representation.alpha.state == MetadataState.absent);
     assert(region.info.representation.palette == (indexed ? MetadataState.known : MetadataState.absent));
     assert(result.cost.path == ImageReadPath.animationFrame && result.cost.blocksDecoded == 1
         && result.cost.outputBytes == raw.length);
@@ -196,45 +205,147 @@ private void checkApng(string corpus, string output)
         load(buildPath(corpus, "rgba-1.raw")), false);
 }
 
-private void checkGif(string corpus)
+private AnimationPalette gifPalette(bool local = false) @safe
 {
+    auto palette = makePalette();
+    palette.entries[2][3] = 255;
+    if (local)
+    {
+        const first = palette.entries[0];
+        palette.entries[0 .. 3] = [palette.entries[1], palette.entries[2], palette.entries[3]];
+        palette.entries[3] = first;
+        palette.entries[2][3] = 0;
+    }
+    return palette;
+}
+
+private void checkGif(string corpus, string output)
+{
+    const format = ImageFormat.gif;
     auto input = load(buildPath(corpus, "headers.gif"));
     assert(probeImageFormat(new MemorySource(input))
-        == FormatProbeResult(ImageFormat.gif, FormatProbeStatus.unavailable));
+        == FormatProbeResult(format, FormatProbeStatus.recognized));
+    foreach (direction; [ImageIODirection.read, ImageIODirection.write])
+        assert(formatCapabilities(format, direction).supports(FormatVariant.gifAnimation));
     const sequence = inspectAnimation(input);
-    assert(sequence.complete && sequence.format == ImageFormat.gif);
-    assert(sequence.width == width && sequence.height == height && sequence.frameCount == 2);
+    assert(sequence.complete && sequence.format == format);
+    assert(sequence.width == width && sequence.height == height && sequence.frameCount == gifControls.length);
     assert(sequence.pixels == AnimationPixelFormat.indexed8 && sequence.backgroundIndex == 0);
     assert(sequence.backgroundRgb == [210, 43, 61]);
     assert(sequence.loop == AnimationLoop(AnimationLoopKind.repeatCount, 2));
-    const first = inspectAnimationFrame(input, 0);
-    assert(first.complete && first.palette.length == 4);
-    assert(first.control == AnimationFrameControl(controls[0].rectangle, AnimationDelay(10, 100),
-        D.keep, B.source));
-    assert(first.palette.entries[2] == [219, 80, 234, 255]);
-    const second = inspectAnimationFrame(input, 1);
-    assert(second.complete && second.control.rectangle == controls[1].rectangle && second.interlaced);
-    assert(second.control.delay == AnimationDelay(3, 100));
-    assert(second.control.disposal == D.background && second.control.blend == B.over);
-    assert(second.palette.entries[2] == [33, 75, 235, 0]);
-    assert(inspectAnimationFrame(input, 2).sequence.error == E.invalidFrame);
-    assert(inspectAnimation(input, AnimationReadLimits(maximumFrames: 1)).error == E.sizeLimit);
-    assert(readAnimationFrame(input, 0).error == E.unsupportedFormat);
-    assert(writeAnimation(new MemorySink, AnimationEncodeRequest(ImageFormat.gif), null).error
-        == W.unsupportedFormat);
-    assert(inspectAnimation(load(buildPath(corpus, "short.gif"))).error == E.truncatedInput);
+    assert(inspectAnimationFrame(input, gifControls.length).sequence.error == E.invalidFrame);
+    assert(readAnimationFrame(input, gifControls.length).error == E.invalidFrame);
+
+    ubyte[][] expected;
+    foreach (i, ref control; gifControls)
+    {
+        expected ~= load(buildPath(corpus, "gif-" ~ i.to!string ~ ".raw"));
+        const frame = readAnimationFrame(input, i);
+        const local = i == 1;
+        checkRegion(frame, control, expected[i], true, local);
+        assert(frame.inspection.interlaced == local);
+        assert(frame.inspection.palette == gifPalette(local));
+    }
+
+    auto interlaced = load(buildPath(corpus, "interlace.gif"));
+    const interlaceRead = readAnimationFrame(interlaced, 0);
+    assert(interlaceRead.complete && interlaceRead.inspection.interlaced);
+    assert(interlaceRead.region.data == load(buildPath(corpus, "interlace.raw")));
+
+    AnimationReadLimits limits;
+    limits.image.maximumPixels = 6;
+    limits.image.maximumOutputBytes = 6;
+    auto owned = readAnimationFrame(input, 1, limits);
+    assert(owned.complete && readAnimationFrame(input, 0, limits).error == E.sizeLimit);
+    limits.image.maximumScratchBytes = 0;
+    assert(readAnimationFrame(input, 1, limits).error == E.sizeLimit);
+    limits.image.maximumScratchBytes = ImageReadLimits.init.maximumScratchBytes;
+    limits.image.maximumEncodedBytes = input.length - 1;
+    assert(inspectAnimation(input, limits).error == E.sizeLimit);
+    assert(inspectAnimation(input, AnimationReadLimits(maximumFrames: 2)).error == E.sizeLimit);
     input[] = 0;
-    assert(second.palette.entries[2] == [33, 75, 235, 0]);
+    checkRegion(owned, gifControls[1], expected[1], true);
+    assert(owned.inspection.palette.entries[2] == [33, 75, 235, 0]);
+
+    auto request = AnimationEncodeRequest(format, width, height, cast(uint)gifControls.length,
+        3, AnimationPixelFormat.indexed8, gifPalette());
+    auto buffer = new ubyte[(width + 3) * height];
+    size_t requested;
+    auto provider = (size_t index) @safe {
+        assert(index == requested++);
+        const rect = gifControls[index].rectangle;
+        const stride = rect.width + 3;
+        foreach (y; 0 .. rect.height)
+            buffer[y * stride .. y * stride + rect.width] =
+                expected[index][y * rect.width .. (y + 1) * rect.width];
+        return AnimationFrameInput(gifControls[index], buffer[0 .. stride * (rect.height - 1) + rect.width],
+            stride, index == 1 ? gifPalette(true) : AnimationPalette.init);
+    };
+
+    auto sink = new MemorySink;
+    const written = writeAnimation(sink, request, provider);
+    assert(written.complete && written.bytesWritten == sink.data.length && requested == gifControls.length);
+    foreach (i, ref control; gifControls)
+    {
+        const frame = readAnimationFrame(sink.data, i);
+        checkRegion(frame, control, expected[i], true, i == 1);
+        assert(!frame.inspection.interlaced && frame.inspection.palette == gifPalette(i == 1));
+    }
+
+    const path = buildPath(dirName(output), "gif-output.gif");
+    AnimationWriteOptions options;
+    options.sharedOptions.maximumOutputBytes = written.bytesWritten;
+    requested = 0;
+    assert(writeAnimationFile(path, request, provider, options).complete);
+    assert(requested == gifControls.length && load(path) == sink.data);
+    --options.sharedOptions.maximumOutputBytes;
+    requested = 0;
+    assert(writeAnimationFile(path, request, provider, options).error == W.outputLimitExceeded);
+    assert(load(path) == sink.data);
+    ++options.sharedOptions.maximumOutputBytes;
+
+    requested = 0;
+    const shortWrite = writeAnimation(new ShortSink, request, provider, options);
+    assert(shortWrite.error == W.sinkFailure && shortWrite.bytesWritten == 16 && requested == 0);
+    options.hasUnmappedMetadata = true;
+    auto untouched = new MemorySink;
+    assert(writeAnimation(untouched, request, provider, options).error == W.metadataRejected);
+    assert(!untouched.data.length);
+    options.sharedOptions.metadata = MetadataPolicy.allowLoss;
+    assert(writeAnimation(untouched, request, provider, options).metadata == MetadataDisposition.discarded);
+    options.hasUnmappedMetadata = false;
+
+    options.sharedOptions.maximumScratchBytes = 0;
+    requested = 0;
+    assert(writeAnimationFile(path, request, provider, options).error == W.outputLimitExceeded);
+    assert(load(path) == sink.data);
+    options.sharedOptions.maximumScratchBytes = size_t.max;
+    options.maximumFrames = gifControls.length - 1;
+    auto limited = new MemorySink;
+    assert(writeAnimation(limited, request, provider, options).error == W.outputLimitExceeded);
+    assert(!limited.data.length);
+
+    foreach (plays; [0U, 1U])
+    {
+        request.playCount = plays;
+        requested = 0;
+        auto loopSink = new MemorySink;
+        assert(writeAnimation(loopSink, request, provider).complete);
+        assert(inspectAnimation(loopSink.data).loop == AnimationLoop(
+            plays == 0 ? AnimationLoopKind.repeatCount : AnimationLoopKind.unspecified, 0));
+    }
+    writefln("GIF encoded=%s bytes; %s raw frames, palettes, interlace and limits verified",
+        written.bytesWritten, gifControls.length);
 }
 
 private void checkInvalid(string corpus)
 {
     const string[][E] invalid = [
-        E.truncatedInput: ["short-frame.png"],
+        E.truncatedInput: ["short-frame.png", "short.gif"],
         E.sizeLimit: ["count-huge.png"],
         E.checksumFailure: ["bad-crc.png"],
         E.malformedInput: ["count-high.png", "count-low.png", "count-zero.png",
-            "bad-sequence.png", "bad-rectangle.png", "bad-default.png", "bad-disposal.png", "bad-index.png"],
+            "bad-sequence.png", "bad-rectangle.png", "bad-default.png", "bad-disposal.png", "bad-index.png", "extra.gif"],
         E.codecFailure: ["bad-deflate.png"],
     ];
     foreach (kind, names; invalid)
@@ -245,6 +356,13 @@ private void checkInvalid(string corpus)
             assert(!result.region.data.length && !result.region.planes.length);
             writefln("%s -> %s", name, kind);
         }
+    foreach (name; ["short-pixels.gif", "bad-index.gif", "missing-eoi.gif"])
+    {
+        const result = readAnimationFrame(load(buildPath(corpus, name)), 0);
+        const expected = name == "missing-eoi.gif" ? E.truncatedInput : E.malformedInput;
+        assert(result.error == expected && !result.region.data.length, name ~ ": " ~ result.error.to!string);
+        writefln("%s -> %s", name, result.error);
+    }
     // A selected-frame error in a later zlib stream must not require decoding it
     // when the consumer reads the first frame.
     assert(readAnimationFrame(load(buildPath(corpus, "bad-deflate.png")), 0).complete);
@@ -283,8 +401,64 @@ private void checkGenerated(string corpus, size_t cases, uint seed)
     }
 }
 
+private void measureGif(string corpus, string workload)
+{
+    enum width = 513, height = 257, repetitions = 24;
+    const expected = load(buildPath(corpus, "large-gif.raw"));
+    auto partial = new ubyte[129 * 71];
+    const request = AnimationEncodeRequest(ImageFormat.gif, width, height, 2, 0,
+        AnimationPixelFormat.indexed8, gifPalette());
+    const full = AnimationFrameControl(ImageWindow(0, 0, width, height));
+    const patch = AnimationFrameControl(ImageWindow(23, 41, 129, 71));
+    auto provider = (size_t index) @safe => index == 0
+        ? AnimationFrameInput(full, expected, width)
+        : AnimationFrameInput(patch, partial, 129);
+    StopWatch watch;
+    ulong checksum;
+    size_t count;
+    if (workload == "gif-write")
+    {
+        auto warm = new MemorySink;
+        assert(writeAnimation(warm, request, provider).complete);
+        assert(readAnimationFrame(warm.data, 0).region.data == expected);
+        watch.start();
+        foreach (i; 0 .. repetitions)
+        {
+            auto sink = new MemorySink;
+            const result = writeAnimation(sink, request, provider);
+            assert(result.complete);
+            count = result.bytesWritten;
+            checksum += sink.data[$ - 1];
+        }
+        watch.stop();
+        writefln("encoded_output_bytes=%s input_sample_bytes=%s", count, expected.length + partial.length);
+    }
+    else
+    {
+        const encoded = load(buildPath(corpus, "large.gif"));
+        assert(readAnimationFrame(encoded, 0).region.data == expected);
+        watch.start();
+        foreach (i; 0 .. repetitions)
+        {
+            auto result = readAnimationFrame(encoded, 0);
+            assert(result.complete);
+            count = result.cost.outputBytes;
+            checksum += result.region.data[$ - 1];
+        }
+        watch.stop();
+        writefln("encoded_slice_bytes=%s output_bytes=%s decoded_frames=1", encoded.length, count);
+    }
+    writefln("workload=%s iterations=%s elapsed_ns=%s checksum=%s",
+        workload, repetitions, watch.peek.total!"nsecs", checksum);
+}
+
 private void measure(string corpus, string workload)
 {
+    if (workload == "gif-read" || workload == "gif-write")
+    {
+        measureGif(corpus, workload);
+        return;
+    }
     enum largeWidth = 513, largeHeight = 257, repetitions = 24;
     immutable first = AnimationFrameControl(ImageWindow(0, 0, largeWidth, largeHeight),
         AnimationDelay(1, 10), D.keep, B.source);
@@ -345,7 +519,7 @@ int main(string[] args)
     if (args.length == 6 && args[1] == "check")
     {
         checkApng(args[2], args[5]);
-        checkGif(args[2]);
+        checkGif(args[2], args[5]);
         checkInvalid(args[2]);
         checkGenerated(args[2], to!size_t(args[3]), to!uint(args[4]));
     }

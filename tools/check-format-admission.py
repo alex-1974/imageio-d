@@ -123,6 +123,20 @@ def main():
                 stage("resolve", [dub, "describe", f"--compiler={compiler}"], consumer, stderr)
             dependencies = json.loads((output / "resolve.log").read_text())["packages"]
             receipt["dependencies"] = {p["name"]: p["version"] for p in dependencies}
+            selections = json.loads((consumer / "dub.selections.json").read_text())["versions"]
+            revisions = {}
+            for dependency in dependencies:
+                name = dependency["name"]
+                selected = selections.get(name)
+                if isinstance(selected, dict) and selected.get("repository", "").startswith("git+"):
+                    actual = subprocess.check_output(
+                        ["git", "-C", dependency["path"], "rev-parse", "HEAD"],
+                        text=True, timeout=30
+                    ).strip()
+                    if actual != selected["version"]:
+                        raise ValueError(f"{name} resolved to a different Git commit")
+                    revisions[name] = actual
+            receipt["dependency_revisions"] = revisions
             stage("build", [dub, "build", f"--compiler={compiler}", "--build=admission",
                             "--skip-registry=all", "--verbose"], consumer)
             binary = consumer / "imageio-admission-consumer"

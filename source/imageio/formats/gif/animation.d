@@ -1,7 +1,8 @@
-/** GIF87a/89a structure inspection independent of the pixel codec. */
+/** GIF87a/89a sequence structure and selected native frame decoding. */
 module imageio.formats.gif.animation;
 
 import imageio.animation;
+import imageio.core.selection : gifEnabled;
 import imageio.format : ImageFormat;
 import imageio.io : ImageReadError;
 import imageio.read : ImageWindow, windowFits;
@@ -20,7 +21,8 @@ private size_t colorTableSize(ubyte packed) @safe pure nothrow @nogc
 }
 
 /** Walk the container's length-prefixed sub-blocks while retaining no payload. */
-private bool skipSubBlocks(scope const(ubyte)[] data, ref size_t offset) @safe pure nothrow @nogc
+private bool skipSubBlocks(scope const(ubyte)[] data, ref size_t offset, out size_t bytes)
+@safe pure nothrow @nogc
 {
     while (offset < data.length)
     {
@@ -30,6 +32,7 @@ private bool skipSubBlocks(scope const(ubyte)[] data, ref size_t offset) @safe p
         if (length > data.length - offset)
             return false;
         offset += length;
+        bytes += length;
     }
     return false;
 }
@@ -89,11 +92,18 @@ private E readExtension(scope const(ubyte)[] data, ref size_t offset, ref Graphi
             return E.none;
         }
     }
-    return skipSubBlocks(data, offset) ? E.none : E.truncatedInput;
+    size_t bytes;
+    return skipSubBlocks(data, offset, bytes) ? E.none : E.truncatedInput;
+}
+
+package(imageio) struct GifFrameRange
+{
+    size_t start, bytes;
+    ubyte minimumCodeSize;
 }
 
 package(imageio) AnimationFrameInspection inspectGif(scope const(ubyte)[] data,
-    bool selectFrame, size_t wanted, size_t maximumFrames) @safe
+    bool selectFrame, size_t wanted, size_t maximumFrames, out GifFrameRange selected) @safe
 {
     if (data.length < 13)
         return animationFailure(E.truncatedInput, format);
@@ -183,13 +193,105 @@ package(imageio) AnimationFrameInspection inspectGif(scope const(ubyte)[] data,
         if (minimumCodeSize < 2 || minimumCodeSize > 8)
             return animationFailure(E.malformedInput, format);
         const start = offset;
-        if (!skipSubBlocks(data, offset))
+        size_t bytes;
+        if (!skipSubBlocks(data, offset, bytes))
             return animationFailure(E.truncatedInput, format);
-        if (offset == start + 1)
+        if (bytes == 0)
             return animationFailure(E.malformedInput, format);
+        if (selectFrame && result.sequence.frameCount == wanted)
+            selected = GifFrameRange(start, bytes, minimumCodeSize);
         haveControl = false;
         control = GraphicsControl.init;
         ++result.sequence.frameCount;
     }
     return animationFailure(E.truncatedInput, format);
+}
+
+static if (gifEnabled)
+{
+    import compression.core : DecodeLimits, DecodeStatus, ErrorCode, Result;
+    import compression.lzw : GifLzwState, LzwWorkspace, decodeGifLzw;
+
+    private E gifDecodeError(Result result) @safe pure nothrow @nogc
+    {
+        return result.error.code == ErrorCode.truncatedInput ? E.truncatedInput : E.malformedInput;
+    }
+
+    /** Decode rows in GIF pass order into their final positions. The LZW
+        workspace carries an unfinished phrase into the next destination row.
+     */
+    private E decodeInterlaced(scope const(ubyte)[] compressed, scope ubyte[] output,
+        size_t width, size_t height, ubyte minimum) @safe
+    {
+        GifLzwState state;
+        state.reset(minimum, DecodeLimits(output.length));
+        LzwWorkspace workspace;
+        immutable starts = [0, 4, 2, 1];
+        immutable steps = [8, 8, 4, 2];
+        size_t copied, rows;
+        foreach (pass; 0 .. starts.length)
+        {
+            for (size_t y = starts[pass]; y < height; y += steps[pass])
+            {
+                auto pixels = output[y * width .. (y + 1) * width];
+                const decoded = decodeGifLzw(state, workspace, compressed[copied .. $], pixels, true);
+                copied += decoded.consumed;
+                ++rows;
+                if (decoded.status == DecodeStatus.error)
+                    return gifDecodeError(decoded);
+                const expected = rows == height ? DecodeStatus.done : DecodeStatus.needOutput;
+                if (decoded.produced != width || decoded.status != expected)
+                    return E.malformedInput;
+            }
+        }
+        return copied == compressed.length ? E.none : E.malformedInput;
+    }
+
+    package(imageio) AnimationFrameOutcome readGifFrame(scope const(ubyte)[] data,
+        size_t index, AnimationReadLimits limits) @safe
+    {
+        GifFrameRange selected;
+        auto frame = inspectGif(data, true, index, limits.maximumFrames, selected);
+        if (!frame.complete)
+            return AnimationFrameOutcome(frame);
+        const rect = frame.control.rectangle;
+        if (rect.width > limits.image.maximumPixels / rect.height
+            || rect.width > limits.image.maximumOutputBytes / rect.height
+            || selected.bytes > limits.image.maximumScratchBytes)
+            return AnimationFrameOutcome(animationFailure(E.sizeLimit, format));
+
+        auto compressed = new ubyte[selected.bytes];
+        size_t written;
+        for (size_t offset = selected.start; data[offset] != 0;)
+        {
+            const length = data[offset++];
+            compressed[written .. written + length] = data[offset .. offset + length];
+            written += length;
+            offset += length;
+        }
+
+        auto pixels = new ubyte[rect.width * rect.height];
+        if (frame.interlaced)
+        {
+            const error = decodeInterlaced(compressed, pixels, rect.width, rect.height,
+                selected.minimumCodeSize);
+            if (error != E.none)
+                return AnimationFrameOutcome(animationFailure(error, format));
+        }
+        else
+        {
+            LzwWorkspace workspace;
+            const decoded = decodeGifLzw(compressed, pixels, selected.minimumCodeSize, workspace,
+                DecodeLimits(pixels.length));
+            if (decoded.status != DecodeStatus.done)
+                return AnimationFrameOutcome(animationFailure(gifDecodeError(decoded), format));
+            if (decoded.produced != pixels.length || decoded.consumed != compressed.length)
+                return AnimationFrameOutcome(animationFailure(E.malformedInput, format));
+        }
+
+        foreach (sample; pixels)
+            if (sample >= frame.palette.length)
+                return AnimationFrameOutcome(animationFailure(E.malformedInput, format));
+        return nativeAnimationFrame(frame, pixels, data.length);
+    }
 }
