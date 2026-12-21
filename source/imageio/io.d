@@ -58,7 +58,8 @@ enum ImageReadError : ubyte
     sourceFailure,
     codecFailure,
     invalidRegion,
-    unsupportedSourceMode
+    unsupportedSourceMode,
+    invalidFrame
 }
 
 struct ImageReadResult

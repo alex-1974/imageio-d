@@ -4,6 +4,10 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- add animation inspection, raw frame-by-index reading and provider-based
+  writing for non-interlaced UInt8 RGBA and indexed APNG, with GIF sequence
+  structure inspection;
+
 - add binary Netpbm PBM, PGM and PPM and RGB/RGBA QOI through common read,
   region and write APIs, with native sample values and codec-selection profiles;
 

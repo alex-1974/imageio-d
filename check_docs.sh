@@ -11,6 +11,9 @@ test -s docs/imageio.html
 test -s docs/imageio/region.html
 test -s docs/imageio/tiff.html
 test -s docs/imageio/format/probeImageFormat.html
+test -s docs/imageio/animation/inspectAnimation.html
+test -s docs/imageio/animation/readAnimationFrame.html
+test -s docs/imageio/animation/writeAnimation.html
 test -s docs/imageio/format/formatCapabilities.html
 test -s docs/imageio/format/FormatCapabilities.html
 test -s docs/imageio/metadata/inspectImageMetadata.html

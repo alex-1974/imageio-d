@@ -1,0 +1,27 @@
+name: Animation admission
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/**
+      - dub.sdl
+      - dub.selections.json
+      - tests/format-admission/animation/**
+      - tools/check-format-admission.py
+      - .github/workflows/format-admission.yml
+      - .github/workflows/animation-admission.yml
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '12 4 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  animation-admission:
+    uses: ./.github/workflows/format-admission.yml
+    with:
+      suite: animation

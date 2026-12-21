@@ -59,7 +59,7 @@ private ubyte paeth(ubyte a, ubyte b, ubyte c) @safe pure nothrow @nogc
     return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 }
 
-private bool unfilterRow(scope ubyte[] row, scope const(ubyte)[] previous, size_t bpp)
+package(imageio) bool unfilterRow(scope ubyte[] row, scope const(ubyte)[] previous, size_t bpp)
 @safe pure nothrow @nogc
 {
     if (row.length == 0 || row[0] > 4) return false;
