@@ -17,6 +17,7 @@ test -s docs/imageio/animation/writeAnimation.html
 test -s docs/imageio/icon/inspectIcon.html
 test -s docs/imageio/icon/readIconRepresentation.html
 test -s docs/imageio/icon/writeIcon.html
+test -s docs/imageio/webp/inspectWebp.html
 test -s docs/imageio/format/formatCapabilities.html
 test -s docs/imageio/format/FormatCapabilities.html
 test -s docs/imageio/metadata/inspectImageMetadata.html

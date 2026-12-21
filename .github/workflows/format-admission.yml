@@ -52,6 +52,14 @@ jobs:
         with:
           compiler: ${{ matrix.compiler }}
           dub: '1.40.0'
+      - uses: actions/setup-python@v5
+        if: inputs.suite == 'webp-research'
+        with:
+          python-version: '3.12'
+      - name: Install the pinned WebP oracle
+        if: inputs.suite == 'webp-research'
+        run: |
+          python3 -m pip install --only-binary=:all: Pillow==12.3.0
       - name: Run corpus, robustness, and measurements
         env:
           SUITE: ${{ inputs.suite || 'tiff' }}

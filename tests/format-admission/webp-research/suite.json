@@ -1,0 +1,3 @@
+{
+  "benchmarks": ["inspect", "vp8l-read", "vp8l-write"]
+}

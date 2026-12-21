@@ -38,6 +38,8 @@ The [BMP/DIB and TGA record](BMP_TGA_ADMISSION.md) and the
 to row-oriented and sequential packet formats. The
 [animation record](ANIMATION_ADMISSION.md) qualifies raw frame I/O.
 The [icon record](ICON_ADMISSION.md) qualifies alternate representations by index.
+The [WebP research record](WEBP_RESEARCH.md) qualifies RIFF inspection and
+records separate VP8L read and write experiments.
 
 ## Reusable CI job
 

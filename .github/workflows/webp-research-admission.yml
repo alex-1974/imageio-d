@@ -1,0 +1,28 @@
+name: WebP research admission
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/**
+      - dub.sdl
+      - dub.selections.json
+      - tests/format-admission/webp-research/**
+      - tools/check-format-admission.py
+      - docs/research/WEBP_RESEARCH.md
+      - .github/workflows/format-admission.yml
+      - .github/workflows/webp-research-admission.yml
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '18 5 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  webp:
+    uses: ./.github/workflows/format-admission.yml
+    with:
+      suite: webp-research
