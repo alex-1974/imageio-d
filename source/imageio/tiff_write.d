@@ -9,7 +9,7 @@ module imageio.tiff_write;
 
 import transport : ByteSink;
 import compression.jpeg : Sampling;
-import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled;
+import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled;
 import imageio.format : ImageFormat, isCodecDisabled;
 import imageio.jpeg_io : JpegWriteMetadata;
 import imageio.region : ByteOrder, SourceModel;
@@ -250,6 +250,8 @@ ImageWriteResult writeImageFile(string path, ImageWriteRequest request,
     TIFF and PNG take interleaved byte rows or the PNG packing selected in
     the options. UInt16 TIFF requires little-endian bytes and UInt16 PNG
     requires big-endian bytes. JPEG takes UInt8 gray or explicit RGB rows.
+    BMP/DIB take UInt8 RGB. TGA takes UInt8 gray, RGB or straight RGBA.
+    BMP/DIB/TGA input starts at the top-left in every storage direction.
  */
 struct ImageEncodeRequest
 {
@@ -289,6 +291,21 @@ struct JpegEncodeOptions
     JpegWriteMetadata metadata;
 }
 
+/// Windows BMP or packed DIB storage choices for UInt8 RGB input.
+struct BmpEncodeOptions
+{
+    bool topDown;          /// Use a negative height and write the first row at the top.
+    bool use32BitStorage;  /// Store BGRX with a zero unused byte per pixel.
+}
+
+/// TGA storage direction. Input rows always start at the upper left.
+struct TgaEncodeOptions
+{
+    bool bottomUp;
+    bool rightToLeft;
+    bool use32BitStorage;  /// Store RGB as BGRX. RGBA always uses 32 bits.
+}
+
 /** Direction- and format-specific write options.
     Set hasUnmappedMetadata if the source carries metadata omitted by the
     selected writer. The shared policy rejects that loss by default, or
@@ -302,6 +319,8 @@ struct ImageEncodeOptions
     TiffEncodeOptions tiff;
     PngEncodeOptions png;
     JpegEncodeOptions jpeg;
+    BmpEncodeOptions bmp;
+    TgaEncodeOptions tga;
 }
 
 /** Encode to a sink with explicit format, native layout and metadata policy.
@@ -365,6 +384,18 @@ private ImageWriteResult encodeToSink(ByteSink sink, ImageEncodeRequest request,
             case ImageFormat.jpeg:
                 import imageio.formats.jpeg.writer : encodeJpeg;
                 return encodeJpeg(sink, request, pixels, rowStride, options, codecOptions);
+        }
+        static if (bmpEnabled)
+        {
+            case ImageFormat.bmp, ImageFormat.dib:
+                import imageio.formats.bmp.codec : writeBmp;
+                return writeBmp(sink, request, pixels, rowStride, options.bmp, codecOptions);
+        }
+        static if (tgaEnabled)
+        {
+            case ImageFormat.tga:
+                import imageio.formats.tga.codec : writeTga;
+                return writeTga(sink, request, pixels, rowStride, options.tga, codecOptions);
         }
         default:
             return ImageWriteResult(ImageWriteError.unsupportedFormat);

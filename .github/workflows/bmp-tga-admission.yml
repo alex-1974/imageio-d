@@ -1,0 +1,27 @@
+name: BMP/DIB and TGA admission
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/**
+      - dub.sdl
+      - dub.selections.json
+      - tests/format-admission/bmp-tga/**
+      - tools/check-format-admission.py
+      - .github/workflows/format-admission.yml
+      - .github/workflows/bmp-tga-admission.yml
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '36 3 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bmp-tga-admission:
+    uses: ./.github/workflows/format-admission.yml
+    with:
+      suite: bmp-tga

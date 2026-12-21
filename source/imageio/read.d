@@ -1,7 +1,7 @@
 /** Common image inspection and owned native reads over transport sources. */
 module imageio.read;
 
-import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled;
+import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled;
 import imageio.format : FormatProbeStatus, ImageFormat, probeImageBytes, probeImageFormat;
 import imageio.io : ImageReadError;
 import imageio.region : ImageRegion, ImageRegionInfo;
@@ -26,12 +26,12 @@ struct ImageWindow
 
 /** Limits for a single inspection or read.
 
-    The encoded-byte limit covers the slice/stream for PNG and JPEG, or
+    The encoded-byte limit covers the slice/stream for non-TIFF codecs, or
     cumulative requested ranges (including inspection) for TIFF. The
     scratch-byte limit covers variable temporary allocations, including TIFF
     metadata work, but excludes fixed codec workspaces and caller buffers.
     The output-byte limit bounds returned sample storage. The pixel limit
-    applies to full-image PNG/JPEG work, or the requested TIFF window.
+    applies to full-image PNG/JPEG work or the requested TIFF, BMP, DIB or TGA window.
  */
 struct ImageReadLimits
 {
@@ -46,13 +46,15 @@ enum ImageReadPath : ubyte
 {
     none,
     tiffBlocks,       /// Only intersecting TIFF strips/tiles and technical tables.
-    fullImageDecode   /// PNG inflate or JPEG entropy decode over the full image.
+    fullImageDecode,  /// PNG inflate or JPEG entropy decode over the full image.
+    rasterRows        /// Direct extraction from uncompressed BMP, DIB or TGA rows.
 }
 
 /** Work and output measured for a completed read.
     TIFF counts actual transport bytes and decompressed block bytes (with
     padding). PNG/JPEG count the complete encoded input and full decoded
-    sample storage. Returned sample bytes may be smaller after cropping.
+    sample storage. BMP/DIB/TGA count the supplied encoded slice and only
+    the decoded window samples.
  */
 struct ImageReadCost
 {
@@ -61,6 +63,16 @@ struct ImageReadCost
     ulong decodedBytes;
     size_t outputBytes;
     size_t blocksDecoded;
+}
+
+/// Physical storage of the admitted BMP, DIB and TGA raster.
+struct RasterStorageInfo
+{
+    ulong pixelOffset;     /// Offset from the beginning of the supplied file or packed DIB.
+    ulong rowStrideBytes;  /// Includes on-disk alignment bytes, when applicable.
+    ubyte bitsPerPixel;    /// Includes unused or attribute bits.
+    bool topDown;         /// First encoded row is the top row.
+    bool rightToLeft;     /// First pixel of each encoded row is the rightmost pixel.
 }
 
 /** Technical source information. Dimensions describe the whole first image.
@@ -75,6 +87,7 @@ struct ImageInspection
     ImageRegionInfo info; /// Whole-image representation and dimensions.
     TiffImageInfo tiff;    /// Technical TIFF facts, including GeoTIFF tags.
     ubyte pngColorType;
+    RasterStorageInfo rasterStorage; /// Populated for BMP, DIB and TGA.
 
     /// Whether the source representation was determined.
     @property bool complete() const @safe pure nothrow @nogc
@@ -114,6 +127,13 @@ ImageInspection inspectImage(scope const(ubyte)[] encoded,
     return readMemory(encoded, Operation.inspect, ImageWindow.init, limits).inspection;
 }
 
+/// Inspect encoded memory as a specified format. DIB and TGA require this hint.
+ImageInspection inspectImage(ImageFormat format, scope const(ubyte)[] encoded,
+    ImageReadLimits limits = ImageReadLimits.init) @safe
+{
+    return readWithFormat(format, encoded, Operation.inspect, ImageWindow.init, limits).inspection;
+}
+
 /// ditto
 ImageInspection inspectImage(ByteSource source, ImageReadLimits limits = ImageReadLimits.init)
 @safe
@@ -139,17 +159,25 @@ ImageInspection inspectImage(string path, scope ubyte[] encodedScratch = null,
 /** Read the first image into owned storage.
 
     TIFF uses ranged reads from a ByteSource or from a file, and can also
-    read memory. PNG and JPEG use memory slices or read a file/ByteReader
+    read memory. PNG, JPEG and BMP use memory slices or read a file/ByteReader
     into the supplied encodedScratch. The sequential reader starts at the
     image and advances through EOF. When the buffer fills exactly, one extra
     byte is probed to distinguish EOF from a size limit. Neither the encoded
     input nor scratch is retained. JPEG returns native component planes. PNG keeps packed
-    indices and sample order. No colour conversion is performed.
+    indices and sample order. BMP/DIB/TGA reorder stored BGR bytes into RGB rows.
+    No colour conversion is performed.
  */
 ImageReadOutcome readImage(scope const(ubyte)[] encoded,
     ImageReadLimits limits = ImageReadLimits.init) @safe
 {
     return readMemory(encoded, Operation.whole, ImageWindow.init, limits);
+}
+
+/// Read owned samples from an encoded slice with an explicit format hint.
+ImageReadOutcome readImage(ImageFormat format, scope const(ubyte)[] encoded,
+    ImageReadLimits limits = ImageReadLimits.init) @safe
+{
+    return readWithFormat(format, encoded, Operation.whole, ImageWindow.init, limits);
 }
 
 /// ditto
@@ -174,6 +202,7 @@ ImageReadOutcome readImage(string path, scope ubyte[] encodedScratch = null,
 }
 
 /** Read a nonempty native window. TIFF decodes intersecting blocks.
+    BMP, DIB and TGA extract the requested rectangle directly from encoded rows.
     The PNG and JPEG overloads decode the whole image and then crop, which
     is reflected in the result cost and charged to the scratch limit.
     JPEG planes retain their native spacing, origin and fractional phase.
@@ -182,6 +211,13 @@ ImageReadOutcome readImageRegion(scope const(ubyte)[] encoded, ImageWindow windo
     ImageReadLimits limits = ImageReadLimits.init) @safe
 {
     return readMemory(encoded, Operation.region, window, limits);
+}
+
+/// Read an owned, top-left-relative window with an explicit format hint.
+ImageReadOutcome readImageRegion(ImageFormat format, scope const(ubyte)[] encoded,
+    ImageWindow window, ImageReadLimits limits = ImageReadLimits.init) @safe
+{
+    return readWithFormat(format, encoded, Operation.region, window, limits);
 }
 
 /// ditto
@@ -234,25 +270,63 @@ private ImageReadOutcome readMemory(scope const(ubyte)[] encoded, Operation oper
     const probe = probeImageBytes(encoded);
     if (probe.status != FormatProbeStatus.recognized)
         return failed(probeError(probe.status), probe.format);
+    return readKnownFormat(probe.format, encoded, operation, window, limits);
+}
+
+private ImageReadOutcome readWithFormat(ImageFormat format, scope const(ubyte)[] encoded,
+    Operation operation, ImageWindow window, ImageReadLimits limits) @safe
+{
+    import imageio.format : ImageIODirection, formatCapabilities;
+    if (!formatCapabilities(format, ImageIODirection.read).available)
+        return failed(E.unsupportedFormat, format);
+    if (format != F.dib && format != F.tga)
+    {
+        const probe = probeImageBytes(encoded);
+        if (probe.format == F.unknown && (encoded.length == 0
+            || probe.status == FormatProbeStatus.truncated))
+            return failed(E.truncatedInput, format);
+        if (probe.format != format)
+            return failed(E.malformedInput, format);
+        if (probe.status != FormatProbeStatus.recognized)
+            return failed(probeError(probe.status), format);
+    }
+    return readKnownFormat(format, encoded, operation, window, limits);
+}
+
+private ImageReadOutcome readKnownFormat(ImageFormat format, scope const(ubyte)[] encoded,
+    Operation operation, ImageWindow window, ImageReadLimits limits) @safe
+{
     static if (tiffEnabled)
-        if (isTiff(probe.format))
-            return readTiffMemory(encoded, probe.format, operation, window, limits);
+        if (isTiff(format))
+            return readTiffMemory(encoded, format, operation, window, limits);
     if (encoded.length > limits.maximumEncodedBytes)
-        return failed(E.sizeLimit, probe.format);
+        return failed(E.sizeLimit, format);
 
     static if (pngEnabled)
-        if (probe.format == F.png)
+        if (format == F.png)
         {
             import imageio.formats.png.reader : readPngImage;
             return readPngImage(encoded, operation, window, limits);
         }
     static if (jpegEnabled)
-        if (probe.format == F.jpeg)
+        if (format == F.jpeg)
         {
             import imageio.formats.jpeg.reader : readJpegImage;
             return readJpegImage(encoded, operation, window, limits);
         }
-    return failed(E.unsupportedFormat, probe.format);
+    static if (bmpEnabled)
+        if (format == F.bmp || format == F.dib)
+        {
+            import imageio.formats.bmp.codec : readBmp;
+            return readBmp(format, encoded, operation, window, limits);
+        }
+    static if (tgaEnabled)
+        if (format == F.tga)
+        {
+            import imageio.formats.tga.codec : readTga;
+            return readTga(encoded, operation, window, limits);
+        }
+    return failed(E.unsupportedFormat, format);
 }
 
 private ImageReadOutcome readFile(string path, scope ubyte[] encodedScratch,

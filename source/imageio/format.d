@@ -1,7 +1,7 @@
 /** Signature probing and discovery of the built-in format-specific codecs. */
 module imageio.format;
 
-import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled;
+import imageio.core.selection : tiffEnabled, pngEnabled, jpegEnabled, bmpEnabled, tgaEnabled;
 import transport : ByteSource, ReadError, ReadLimits;
 
 /** Container identifier. $(D tiff) denotes classic TIFF in the neutral API. */
@@ -11,7 +11,10 @@ enum ImageFormat : ubyte
     tiff,
     bigTiff,
     jpeg,
-    png
+    png,
+    bmp,
+    dib,
+    tga
 }
 
 /// Direction of the requested codec operation.
@@ -42,7 +45,8 @@ enum FormatVariant : ubyte
 {
     tiffStrips, tiffTiles, tiffSubIfdTraversal,
     jpegBaseline, jpegProgressive, jpegCmyk,
-    pngNonInterlaced, pngAdam7, pngAnimation
+    pngNonInterlaced, pngAdam7, pngAnimation,
+    bmpInfoRgb24, bmpInfoRgb32, tgaGray8, tgaTrueColor24, tgaTrueColor32
 }
 
 /// TIFF block encodings supported for a particular strip or tile profile.
@@ -80,7 +84,8 @@ enum FormatRegionAccess : ubyte
 {
     none,
     tiffBlocks,       /// Reads intersecting strips or tiles and supporting tables.
-    jpegSequential    /// In-memory entropy scan or restart-indexed decode.
+    jpegSequential,   /// In-memory entropy scan or restart-indexed decode.
+    rasterRows        /// Direct extraction from uncompressed raster rows.
 }
 
 /** Capabilities of built-in format-specific APIs in one direction.
@@ -181,6 +186,36 @@ static if (pngEnabled)
         [M.pngPalette, M.pngText], FormatByteAccess.byteSink, FormatRegionAccess.none, 0, 0, true);
 }
 
+static if (bmpEnabled || tgaEnabled)
+{
+    import imageio.read : ImageReadLimits;
+}
+static if (bmpEnabled)
+{
+    private immutable bmpProfiles = [
+        FormatProfile(V.bmpInfoRgb24), FormatProfile(V.bmpInfoRgb32)];
+    private immutable FormatCapabilities bmpRead = FormatCapabilities(
+        bmpProfiles, [L.interleaved], [8], [], FormatByteAccess.inputSlice,
+        FormatRegionAccess.rasterRows, ImageReadLimits.init.maximumPixels,
+        ImageReadLimits.init.maximumEncodedBytes);
+    private immutable FormatCapabilities bmpWrite = FormatCapabilities(
+        bmpProfiles, [L.interleaved], [8], [], FormatByteAccess.byteSink,
+        FormatRegionAccess.none, 0, 0, true);
+}
+static if (tgaEnabled)
+{
+    private immutable tgaProfiles = [
+        FormatProfile(V.tgaGray8), FormatProfile(V.tgaTrueColor24),
+        FormatProfile(V.tgaTrueColor32)];
+    private immutable FormatCapabilities tgaRead = FormatCapabilities(
+        tgaProfiles, [L.interleaved], [8], [M.alphaSignal], FormatByteAccess.inputSlice,
+        FormatRegionAccess.rasterRows, ImageReadLimits.init.maximumPixels,
+        ImageReadLimits.init.maximumEncodedBytes);
+    private immutable FormatCapabilities tgaWrite = FormatCapabilities(
+        tgaProfiles, [L.interleaved], [8], [M.alphaSignal], FormatByteAccess.byteSink,
+        FormatRegionAccess.none, 0, 0, true);
+}
+
 /** Discover current built-in format-specific codec capabilities.
     These describe the bounded codecs, independently of dispatch via
     $(D writeImage). The arrays are immutable and may be retained.
@@ -215,6 +250,14 @@ FormatCapabilities formatCapabilities(ImageFormat format, ImageIODirection direc
         {
             case ImageFormat.png: return reading ? pngRead : pngWrite;
         }
+        static if (bmpEnabled)
+        {
+            case ImageFormat.bmp, ImageFormat.dib: return reading ? bmpRead : bmpWrite;
+        }
+        static if (tgaEnabled)
+        {
+            case ImageFormat.tga: return reading ? tgaRead : tgaWrite;
+        }
         default: return FormatCapabilities.init;
     }
 }
@@ -235,6 +278,14 @@ package bool isCodecDisabled(ImageFormat format) @safe pure nothrow @nogc
         {
             case ImageFormat.jpeg: return true;
         }
+        static if (!bmpEnabled)
+        {
+            case ImageFormat.bmp, ImageFormat.dib: return true;
+        }
+        static if (!tgaEnabled)
+        {
+            case ImageFormat.tga: return true;
+        }
         default: return false;
     }
 }
@@ -244,6 +295,7 @@ package bool isCodecDisabled(ImageFormat format) @safe pure nothrow @nogc
     more at offset eight. It neither requests file size nor inspects image
     data or variant-specific payloads. A recognized prefix does not validate
     the rest of the resource or imply support for its particular variant.
+    Packed DIB and TGA require an explicit format hint at read time.
 
     Params:
         source = Byte source starting at encoded offset zero. A null source
@@ -325,6 +377,12 @@ package FormatProbeResult probeImageBytes(scope const(ubyte)[] bytes,
             return FormatProbeResult(format, S.malformed);
         if (length < pngSignature.length)
             return FormatProbeResult(format, S.truncated);
+    }
+    else if (header[0] == 'B' && (length == 1 || header[1] == 'M'))
+    {
+        if (length == 1)
+            return FormatProbeResult(F.unknown, S.truncated);
+        format = F.bmp;
     }
     else if (header[0] == 'I' || header[0] == 'M')
     {

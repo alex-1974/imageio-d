@@ -33,6 +33,9 @@ remains [Pure D](../adr/0001-pure-d-native-direction.md) with the neutral
 source of research ideas. Reconsider an idea when an equivalent workload and
 its native owner are established.
 
+The [BMP/DIB and TGA admission record](BMP_TGA_ADMISSION.md) applies this
+template to uncompressed row-oriented formats.
+
 ## Reusable CI job
 
 The [Format admission workflow](../../.github/workflows/format-admission.yml)

@@ -21,7 +21,8 @@ The package and its public API probes are research-backed. The admitted subset
 includes bounded TIFF ROI
 decoding and explicit TIFF writers for UInt8/UInt16 strips/tiles, classic and
 BigTIFF, Deflate, PackBits, LZW and baseline JPEG-in-TIFF, plus independent
-JPEG and PNG read/write paths. Unsupported variants remain explicit; no
+JPEG and PNG read/write paths. On `develop`, uncompressed BMP, packed DIB
+and TGA add bounded read/write paths. Unsupported variants remain explicit; no
 implicit colour or CRS semantics are applied.
 
 The signature probe and capability query are available from `imageio`:
@@ -36,11 +37,12 @@ if (detected.status == FormatProbeStatus.recognized)
 }
 ```
 
-The probe identifies classic TIFF, BigTIFF, JPEG and PNG from at most
+The probe identifies classic TIFF, BigTIFF, JPEG, PNG and BMP from at most
 16 bytes. It distinguishes unknown signatures, truncated prefixes, malformed
 fixed-header fields, transport failures and recognized containers with no
 codec for the requested direction. A signature identifies the container.
-Use the format-specific reader or inspector to validate its contents.
+Use the reader or inspector to validate its contents. Packed DIB and TGA
+require an explicit format hint on an encoded slice.
 
 | Container | Read access and variants | Write variants |
 |---|---|---|
@@ -48,6 +50,8 @@ Use the format-specific reader or inspector to validate its contents.
 | BigTIFF | Range reads of chunky UInt8/UInt16 strips and tiles. | Little-endian uncompressed strips and uncompressed, Deflate, PackBits, LZW or baseline JPEG tiles. |
 | JPEG | Byte slice, baseline 8-bit gray or three components. Component-plane ROI uses an entropy scan or a restart index over the encoded slice. | Baseline 8-bit gray or RGB input to a byte sink, with 4:4:4, 4:2:2 or 4:2:0 sampling. |
 | PNG | Byte slice, non-interlaced image decode. Gray at 1/2/4/8/16 bits, palette indices at 1/2/4/8 bits and RGB or alpha layouts at 8/16 bits. | Non-interlaced layouts at the same bit depths, written to a byte sink. |
+| BMP / packed DIB | Uncompressed Windows `BITMAPINFOHEADER`, 24-bit BGR or 32-bit BGRX with padded rows, in either vertical direction. | UInt8 RGB to 24-bit BGR or 32-bit BGRX. |
+| TGA | Uncompressed 8-bit grayscale, 24-bit BGR and 32-bit BGRX/BGRA in all four origin directions. | UInt8 gray, RGB or straight RGBA. RGB can use 24- or 32-bit storage. |
 
 Both TIFF readers cover uncompressed blocks, Deflate, PackBits, LZW and the
 bounded baseline JPEG paths. JPEG-in-TIFF is limited to UInt8 gray or
@@ -69,8 +73,9 @@ Use `supports` to check a variant. For example, JPEG progressive and PNG
 Adam7 return false. Capability descriptors show the applicable default
 pixel/input limits and availability of an output byte-budget option.
 A zero limit means there is no common default for the reported paths.
-The default build supplies at least one path in each direction for all
-four containers.
+The default build supplies read and write paths for every listed container.
+The [BMP/DIB and TGA admission record](docs/research/BMP_TGA_ADMISSION.md)
+details the qualified layouts, alpha handling and limits.
 
 Existing TIFF callers can keep using `imageio.tiff.detectFormat`, which
 reports classic TIFF and BigTIFF as `ImageFormat.tiff`. The neutral probe
@@ -79,7 +84,7 @@ exhaustive switches on it should account for the added enum values.
 
 ## Compile-time codec selection
 
-The default DUB configuration `library` includes TIFF, PNG and JPEG.
+The default DUB configuration `library` includes all codec families.
 Library consumers can select a smaller profile in their own DUB manifest:
 
 ```sdl
@@ -88,7 +93,8 @@ subConfiguration "imageio-d" "png-only"
 ```
 
 The selection profiles are `tiff-only`, `png-only`, `jpeg-only`,
-`tiff-png`, `tiff-jpeg` and `png-jpeg`. Signature probing still identifies
+`tiff-png`, `tiff-jpeg`, `png-jpeg`, `bmp-only`, `tga-only` and
+`bmp-tga`. Signature probing still identifies
 disabled formats and reports `FormatProbeStatus.unavailable`. The neutral
 read and write facade reports `unsupportedFormat` for a disabled codec.
 JPEG compression inside TIFF requires both the TIFF and JPEG families.
@@ -99,9 +105,9 @@ for compatibility, capability and linked-code details.
 ## Common read and write API
 
 `inspectImage`, `readImage` and `readImageRegion` identify the format from
-the source bytes. Reads return owned native sample storage. The same
-`writeImage` and `writeImageFile` entry points take an explicit
-`ImageEncodeRequest` for TIFF, BigTIFF, PNG or JPEG.
+the source bytes or accept a format hint on a byte slice. Reads return owned
+native sample storage. The same `writeImage` and `writeImageFile` entry
+points take an explicit `ImageEncodeRequest` for each listed container.
 
 ```d
 import imageio;
@@ -119,17 +125,17 @@ auto written = writeImageFile("crop.tif", request, window.region.data,
 assert(written.complete);
 ```
 
-| Input | TIFF / BigTIFF | PNG / JPEG |
-|---|---|---|
-| Encoded byte slice | Range reads within the slice | Decode from the slice |
-| File path | Range reads | Pass an encoded scratch buffer |
-| transport-d `ByteSource` | Range-capable source | Wrap it in a `SourceReader` and supply encoded scratch |
-| transport-d `ByteReader` | Requires a range-capable source | Read through EOF into supplied encoded scratch |
+| Input | TIFF / BigTIFF | PNG / JPEG / BMP | Packed DIB / TGA |
+|---|---|---|---|
+| Encoded byte slice | Range reads within the slice | Decode from the slice | Pass the format hint and the slice |
+| File path | Range reads | Pass an encoded scratch buffer | Read into a bounded slice and pass the format hint |
+| transport-d `ByteSource` | Range-capable source | Wrap it in a `SourceReader` and supply encoded scratch | Stage a bounded slice and pass the format hint |
+| transport-d `ByteReader` | Requires a range-capable source | Read through EOF into supplied encoded scratch | Stage a bounded slice and pass the format hint |
 
-For PNG/JPEG, the caller chooses how much encoded input to stage. A sequential
-read may consume one extra byte to tell an exactly full buffer from an
-oversized stream. TIFF opens the first IFD through the common API. The
-format-specific level and overview entry points remain available.
+For PNG, JPEG and BMP, the caller chooses how much encoded input to stage. A
+sequential read may consume one extra byte to tell an exactly full buffer
+from an oversized stream. TIFF opens the first IFD through the common API.
+The format-specific level and overview entry points remain available.
 
 A TIFF window reports the intersecting blocks, bytes decoded and actual
 range bytes read. PNG and JPEG decode the full image and report that cost
@@ -137,13 +143,18 @@ before cropping. PNG preserves its original packing and UInt16 byte order.
 JPEG returns the native component planes, including their subsampling and
 crop phase. The JPEG writer accepts gray or explicitly declared RGB rows.
 Applications can choose how to convert multicomponent JPEG planes for writing.
+BMP, DIB and TGA windows copy only the requested samples into top-left-relative
+gray, RGB or RGBA rows and report `ImageReadPath.rasterRows`. Inspection
+exposes the encoded offset, pitch, pixel width and origin in
+`ImageInspection.rasterStorage`.
 
 `ImageReadLimits` sets encoded-input, scratch, output and pixel budgets.
 For TIFF, the encoded budget applies to cumulative range requests. The
 scratch budget counts variable codec allocations and the intermediate full
 image used for a PNG/JPEG crop. Failed reads return no partial region.
 `ImageEncodeOptions` carries the TIFF rows-per-strip, PNG colour type and
-palette/text, JPEG quality/sampling/restart controls, and writer budgets.
+palette/text, JPEG quality/sampling/restart controls, BMP/DIB and TGA storage
+options, and writer budgets.
 Set `hasUnmappedMetadata` when the selected writer would omit source metadata.
 The default policy rejects that loss. An explicit allowance reports partial
 preservation or discard. Sink writes report partial byte counts. File writes

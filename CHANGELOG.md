@@ -4,6 +4,10 @@ This file records release changes and post-release validation commitments.
 
 ## Unreleased
 
+- add uncompressed Windows BMP and packed DIB (24-bit BGR and 32-bit BGRX)
+  and TGA (8-bit gray, 24-bit BGR and 32-bit BGRX/BGRA) through the common
+  I/O API, with direct window reads and dedicated codec-selection profiles;
+
 - write the offset and byte count inline for single-tile BigTIFF images
   using uncompressed, Deflate, LZW, PackBits or JPEG tiles;
 - add DUB codec selection for TIFF, PNG and JPEG, with the full package as

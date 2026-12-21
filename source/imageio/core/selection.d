@@ -11,10 +11,18 @@ version (ImageIOSelectCodecs)
 
     version (ImageIOJpeg) package(imageio) enum jpegEnabled = true;
     else package(imageio) enum jpegEnabled = false;
+
+    version (ImageIOBmp) package(imageio) enum bmpEnabled = true;
+    else package(imageio) enum bmpEnabled = false;
+
+    version (ImageIOTga) package(imageio) enum tgaEnabled = true;
+    else package(imageio) enum tgaEnabled = false;
 }
 else
 {
     package(imageio) enum tiffEnabled = true;
     package(imageio) enum pngEnabled = true;
     package(imageio) enum jpegEnabled = true;
+    package(imageio) enum bmpEnabled = true;
+    package(imageio) enum tgaEnabled = true;
 }
