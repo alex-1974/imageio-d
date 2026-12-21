@@ -1,0 +1,3 @@
+{
+  "benchmarks": ["bmp-read", "bmp-window", "bmp-write", "tga-read", "tga-window", "tga-write"]
+}

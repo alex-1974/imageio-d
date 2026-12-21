@@ -33,11 +33,13 @@ if [ "$#" -eq 0 ]; then set -- dmd ldc2; fi
 "$imageio_dub" --version
 for compiler do
     "$compiler" --version | sed -n '1,2p'
-    for profile in library tiff-only png-only jpeg-only tiff-png tiff-jpeg png-jpeg; do
-        tiff=no png=no jpeg=no
+    for profile in library tiff-only png-only jpeg-only tiff-png tiff-jpeg png-jpeg bmp-only tga-only bmp-tga; do
+        tiff=no png=no jpeg=no bmp=no tga=no
         case "$profile" in library|tiff-only|tiff-png|tiff-jpeg) tiff=yes ;; esac
         case "$profile" in library|png-only|tiff-png|png-jpeg) png=yes ;; esac
         case "$profile" in library|jpeg-only|tiff-jpeg|png-jpeg) jpeg=yes ;; esac
+        case "$profile" in library|bmp-only|bmp-tga) bmp=yes ;; esac
+        case "$profile" in library|tga-only|bmp-tga) tga=yes ;; esac
         cat > "$stage/consumer/dub.sdl" <<SDL
 name "imageio-codec-selection-consumer"
 targetType "executable"
@@ -56,7 +58,7 @@ SDL
         "$imageio_dub" build --root="$stage/consumer" --compiler="$compiler" \
             --build=codec-check --skip-registry=all --force
         finish=$(date +%s%N)
-        "$binary" "$tiff" "$png" "$jpeg" "$fixture"
+        "$binary" "$tiff" "$png" "$jpeg" "$bmp" "$tga" "$fixture"
 
         nm --defined-only "$binary" > "$stage/symbols"
         check_symbol ' _D7imageio4tiff[0-9]+decodeInfo' "$tiff"
@@ -68,6 +70,10 @@ SDL
         check_symbol ' _D11compression4jpeg[0-9]+encodeJpegF' "$jpeg"
         check_symbol ' _D11compression3lzw[0-9]+decodeLzwF' "$tiff"
         check_symbol ' _D11compression8packbits[0-9]+decodePackBitsF' "$tiff"
+        check_symbol ' _D7imageio7formats3bmp5codec[0-9]+readBmpF' "$bmp"
+        check_symbol ' _D7imageio7formats3bmp5codec[0-9]+writeBmpF' "$bmp"
+        check_symbol ' _D7imageio7formats3tga5codec[0-9]+readTgaF' "$tga"
+        check_symbol ' _D7imageio7formats3tga5codec[0-9]+writeTgaF' "$tga"
         deflate=no
         if [ "$tiff" = yes ] || [ "$png" = yes ]; then deflate=yes; fi
         check_symbol ' _D11compression4zlib[0-9]+decodeZlibF' "$deflate"
