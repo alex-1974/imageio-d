@@ -1,0 +1,32 @@
+name: Camera RAW research
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/imageio/tiff.d
+      - source/imageio/tiff_write.d
+      - source/imageio/region.d
+      - source/imageio/read.d
+      - source/imageio/io.d
+      - dub.sdl
+      - dub.selections.json
+      - tests/format-admission/camera-raw/**
+      - tools/check-format-admission.py
+      - docs/research/CAMERA_RAW_RESEARCH.md
+      - .github/workflows/format-admission.yml
+      - .github/workflows/camera-raw-admission.yml
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '12 6 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  camera-raw:
+    uses: ./.github/workflows/format-admission.yml
+    with:
+      suite: camera-raw
