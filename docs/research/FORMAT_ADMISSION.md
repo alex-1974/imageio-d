@@ -40,6 +40,8 @@ to row-oriented and sequential packet formats. The
 The [icon record](ICON_ADMISSION.md) qualifies alternate representations by index.
 The [WebP research record](WEBP_RESEARCH.md) qualifies RIFF inspection and
 records separate VP8L read and write experiments.
+The [HEIF, AVIF and JPEG XL record](MODERN_STILLS_RESEARCH.md) applies the
+container and independent oracle gates to modern still-image research.
 
 ## Reusable CI job
 
