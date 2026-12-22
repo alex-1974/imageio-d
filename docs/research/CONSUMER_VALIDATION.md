@@ -72,13 +72,14 @@ consumer requires them. The GeoTIFF profile does not imply a COG layout.
 ### Dunia application boundary
 
 The released imagery-d/raster-d packages and real satellite object provide
-a read–process–write consumer test. The published `dunia-vision-d` repository
-does not expose this native path in an application entry point. The local
-committed OSM-observation research at `a83f4a3` still loads an 8-bit PGM
-raster and samples it through `RasterView!ubyte`. Its native UInt16
-observation, georef/OSM integration and application deployment remain
-tracked in #25. The commands above reproduce the handoff through the released
-imagery/raster libraries without depending on the Dunia research checkout.
+a read–process–write library consumer test against the imageio-d checkout
+under test. The [public Dunia observation at `190d210`](https://github.com/alex-1974/dunia-vision-d/blob/190d21034902c1c6f8e97ab97741276619d6fa80/research/osm-observation/source/app.d)
+samples a synthetic raster. The earlier local OSM-observation research at
+`a83f4a3` used an 8-bit PGM and `RasterView!ubyte`. The native UInt16 COG
+observation, georef/OSM integration and application acceptance remain in
+[#25](https://github.com/alex-1974/imageio-d/issues/25). The
+[publication check](ISSUE_STATUS.md#publication-and-consumer-evidence) separately
+verifies `imageio-d` v0.1.2 through DUB. A deployed editor workflow remains open.
 
 ## Historical source/cache evidence
 
@@ -100,8 +101,8 @@ also executed from its repository boundary on 2026-10-26. Both DMD and LDC
 passed semantic production-key identity, single-flight, cancellation,
 `RasterLease` lifetime after cache eviction, covering ROI and equal-output
 execution strategies. This validates the consumer architecture and lifetime
-vocabulary, but it does not yet compile imageio-d decoder code into that
-experiment because imageio-d remains research-only.
+vocabulary. At that date the experiment used a surrogate for the ImageIO
+decoder boundary. The later GeoTIFF gate above exercises the ImageIO path.
 
 The source/cache probe above and the GeoTIFF gate cover different contracts.
 Semantic bindings in a real Dunia observation, source revision reuse,

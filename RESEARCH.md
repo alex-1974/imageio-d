@@ -1,16 +1,11 @@
 # Image I/O research questions
 
-Current status: bounded public0.1.1 is already released. The roadmap/research
-sections below retain their original admission chronology, not a denial of that
-released subset. This develop compiler rollout forwards that published baseline;
-the separately prepared0.1.2 native/SubIFD corrections remain unpublished.
-
-This is an evidence backlog, not an accepted design.
-
-The original admission questions below are historical research context. The
-bounded 0.1.x package is now public; its released subset is defined in README
-and format contracts. That admission does not automatically admit every
-research capability or prove an actual Dunia application deployment.
+The bounded TIFF, PNG and JPEG package is published through v0.1.2. The
+[capability matrix](docs/research/CAPABILITY_MATRIX.md) and
+[issue reconciliation](docs/research/ISSUE_STATUS.md) record the released
+subset, current `develop` evidence and outstanding application validation.
+The October and November 2026 admission questions below preserve the original
+research context.
 
 ## Product hypothesis
 
@@ -20,8 +15,8 @@ The project is attractive only if a D consumer gets a more natural API and a
 better technical contract for native samples, metadata, regions, ownership and
 `raster-d` integration. Both reading and saving are product requirements for
 general and scientific image editing. `dunia` needs image I/O feeding
-`imagery-d` satellite analysis. The exact per-format read/write subsets are
-research questions, not currently supported capabilities.
+`imagery-d` satellite analysis. Variant requirements beyond the published
+per-format profiles are still research questions.
 
 | Question | Evidence required | Initial reference |
 |---|---|---|
@@ -59,7 +54,7 @@ Investigate format parsing and decompression-bomb/malformed-input limits.
 Separate codec-specific constraints from representation semantics. A file
 extension is only a hint, not authoritative content identity.
 
-Current format hypothesis: TIFF core is the first meaningful Pure-D slice for
+The initial format hypothesis chose TIFF core as the first meaningful Pure-D slice for
 `imagery-d`, because it exercises multi-band native samples, strips, tiles and
 technical metadata. GeoTIFF/COG are follow-up gates, not implied support.
 JPEG and PNG read/write are separate editor-driven gates; this first TIFF

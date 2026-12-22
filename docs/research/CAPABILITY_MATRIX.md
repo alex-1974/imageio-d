@@ -1,29 +1,48 @@
-# Image I/O capability matrix — research evidence, not supported formats
+# Image I/O capability matrix
 
-Status: 2026-11-08 local research checkout. "Probe" means an experiment under
-`experiments/`, not a public DUB package, stable API or complete format claim.
-Read and write evidence are separate. Real application consumer tests are
-currently unavailable; `dunia` is not ready.
+The published contract is [v0.1.2][release], a bounded Pure-D TIFF, JPEG and
+PNG package. Read and write profiles are independent. `develop` observations
+below are bound to [`b2d1f3d`][develop]. See the [issue reconciliation](ISSUE_STATUS.md)
+for exact release, compiler and consumer evidence.
 
-| Format candidate | Read evidence | Write evidence | Important unqualified areas |
+## Published v0.1.2
+
+| Format | Read | Write | Explicit limits |
 |---|---|---|---|
-| PNG | Pure-D bounded probe: non-interlaced gray, gray+alpha, RGB, RGBA at 8/16 bits; packed grayscale 1/2/4 and indexed 1/2/4/8 native reads with PLTE/tRNS payload; all five filters, split IDAT, zlib/CRC. Independent Pillow/ImageMagick/Python fixtures and public external consumer under DMD/LDC. | Non-interlaced gray/RGB/alpha and packed/indexed output with PLTE/tEXt policy; caller-owned source and explicit sink/limit/failure results. Output independently decoded byte-exactly. | Adam7/APNG, semantic colour/profile interpretation and arbitrary ancillary metadata remain explicitly unsupported; real editor integration and performance qualification remain M5 work. |
-| Classic TIFF | Bounded parser and uncompressed strip/tile/planar/ROI research; Deflate, PackBits, LZW and JPEG-in-TIFF consumers against GDAL fixtures. | Pure-D little-endian 8/16-bit gray/gray+alpha/RGB/RGBA writer with multi-strip output, technical metadata policy and GDAL exact-pixel oracle under DMD/LDC. | Broader malformed corpus, full metadata round-trip and real application integration remain open. |
-| BigTIFF | 64-bit IFD/range parser and separate-window Deflate strip/tile research oracle. | BigTIFF strip/tile writers for uncompressed, Deflate, PackBits, LZW and baseline JPEG tiles; GDAL public consumer validates declared dimensions/types/compression. | Full metadata/IFD semantics, sparse payload/performance qualification and production range source remain open. |
-| GeoTIFF / COG | Public bounded TIFF path supports technical GeoTIFF inspection, tiled DEFLATE/UInt16 ROI decoding, Predictor 2, explicit overview selection and source-provided range reads. | No GeoTIFF/COG-specific writer. | CRS/product binding, remote HTTP source implementation, cache/revision semantics, satellite-product semantics and GeoTIFF writer remain outside the admitted slice. |
-| JPEG | Pure-D baseline 8-bit gray/YCbCr 4:4:4/4:2:2/4:2:0 decoder, metadata scanner, DMD/LDC independent Pillow/ImageMagick corpus and bounded mutation probes. | Caller-owned baseline writer with quality 1–100, restart interval and opt-in opaque EXIF/ICC copy or explicit discard; DMD/LDC public consumer passes. | Progressive/CMYK, integrated metadata/loss policy, optimized entropy/performance, real-world/security corpus and actual application consumer remain open. |
-| GIF, BMP, WebP, AVIF, HEIF | No imageio-d evidence. | No imageio-d evidence. | Candidate inventory only; priority and exact read/write subsets need future consumer evidence and independent gates. |
+| Classic TIFF | Chunky UInt8 and UInt16 strips and tiles with native window access. Declared uncompressed, Deflate, PackBits, LZW and bounded JPEG-in-TIFF paths. | Little-endian uncompressed chunky UInt8 and UInt16 strips through the TIFF-specific APIs or `ImageWriteRequest`, `writeImage` and `writeImageFile`. Selected GeoKeys and NoData may be supplied. | Signed, float, mixed-width and planar storage fall outside this public slice. JPEG-in-TIFF uses UInt8 gray or three-component 4:4:4 blocks. |
+| BigTIFF | Corresponding bounded chunky strip and tile paths with 64-bit addressing and exact native samples. | Format-specific little-endian uncompressed strip writing and uncompressed, Deflate, PackBits, LZW or baseline JPEG tiled writing. | The single-tile offset/count regressions were fixed on `develop` in `7f39219` and `4af4f2d`. The later JPEG staging correction is `b2d1f3d`. |
+| GeoTIFF and COG | Selected raw affine tags, GeoKey directory and NoData; native tiled UInt16 Deflate Predictor 2 windows and explicitly selected linked IFD overviews through a range-capable source. v0.1.2 exposes technical SubIFD presence and count. | TIFF can serialize selected GeoKeys and NoData. The verified georeferenced crop export passes native TIFF samples and technical tags to an application adapter, which writes the GeoTIFF with GDAL. | SubIFD traversal, native affine serialization, COG layout writing and general metadata preservation are separate gates. CRS objects, resampling, interpretation and HTTP policy remain with consumers or transport. |
+| JPEG | Baseline 8-bit gray and supported three-component JPEG, with native planes and baseline 4:4:4, 4:2:2 and 4:2:0 geometry. Slice-based full and bounded ROI paths. Selected metadata inspection and explicit crop phase/state. | Baseline 8-bit gray or RGB rows to a byte sink, with explicit quality and sampling and opt-in EXIF/ICC write handling. | Progressive, CMYK, and a complete colour/siting or metadata-loss contract for every source remain open. Callers select conversion and materialization policy. |
+| PNG | Non-interlaced native gray, indexed, gray+alpha, RGB and RGBA. Packed gray/indices at the declared 1/2/4-bit depths, and byte-aligned 8/16-bit depths for the applicable layouts. | Non-interlaced output with explicit palette and text options for the supported layouts. | Adam7 and APNG pixel/sequence output do not belong to this release. Arbitrary ancillary copy and colour interpretation remain separate. |
 
-## Decision rules
+## Evidence on develop
 
-- "Common format" is a product-coverage objective, not an assertion that every
-  variant is implemented or that read implies write.
-- Every format/direction needs declared input/output representations, metadata
-  fidelity/loss, malformed-input and resource limits, independent oracle,
-  DMD/LDC results and consumer-visible performance before admission.
-- GDAL, Pillow and ImageMagick are fixture generators/oracles, never runtime
-  backends of the Pure-D imageio experiment.
-- `imageio-d` owns encoded format mechanics; `raster-d` owns generic buffers
-  and views; `color-d` owns colour mathematics; `imagery-d` owns semantic image
-  interpretation. A consumer-shaped probe cannot replace actual application
-  integration when that later becomes possible.
+| Area | Qualified scope on `develop` | Evidence |
+|---|---|---|
+| Unified I/O | Signature probing, direction-specific capabilities, metadata inventory/transfer, shared inspect/read/window/write entry points and selected compile-time codec profiles. Legacy TIFF/JPEG/PNG entry points remain available. | [README](../../README.md), [`fe3866a`][55], [`f565541`][56], [`eae8d4b`][58], [`d47c590`][59] |
+| TIFF, JPEG, PNG | Single- and multi-strip, cross-strip and cross-tile regressions, single-tile directory fixes and bounded JPEG writer staging. Open variants have an independent admission record. | [Released-variant qualification](RELEASED_VARIANT_QUALIFICATION.md) |
+| BMP/DIB, TGA, Netpbm and QOI | Bounded read/write for declared uncompressed BMP/DIB and TGA, binary P4/P5/P6 and QOI profiles. | [BMP/DIB and TGA](BMP_TGA_ADMISSION.md), [Netpbm and QOI](NETPBM_QOI_ADMISSION.md) |
+| APNG, GIF, ICO and ICNS | Declared raw frame or representation reads and writes through dedicated APIs. | [Animation](ANIMATION_ADMISSION.md), [Icons](ICON_ADMISSION.md) |
+| WebP; HEIF, AVIF and JPEG XL; camera RAW | Specific container inspection, generated-corpus experiments and native sample or framing probes. Individual profiles and limits are recorded in each gate. | [WebP](WEBP_RESEARCH.md), [Modern still images](MODERN_STILLS_RESEARCH.md), [Camera RAW](CAMERA_RAW_RESEARCH.md) |
+| HDR, scientific and texture formats | Direction-specific inventory and executable reference checks. | [Extension inventory](FORMAT_EXTENSION_INVENTORY.md) |
+
+The 2026-11-08 matrix described local research probes at the time of initial
+admission. Those results remain in the [v0.1.2 evidence snapshot][historical]
+and the linked gate documents. The current [consumer record](CONSUMER_VALIDATION.md)
+separates the real Sentinel-2 imagery/raster handoff from the editor and Dunia
+application workflows still awaiting validation.
+
+New format or variant decisions use the [format admission checklist][admission].
+Pure-D imageio owns container and codec mechanics. Transport, reusable
+compression, raster storage, colour mathematics and image semantics remain in
+their respective packages. GDAL, Pillow and ImageMagick provide independent
+fixtures and oracles.
+
+[release]: https://github.com/alex-1974/imageio-d/releases/tag/v0.1.2
+[develop]: https://github.com/alex-1974/imageio-d/commit/b2d1f3d63326d603f0601ece7dda4c9923b4e9e3
+[historical]: https://github.com/alex-1974/imageio-d/blob/v0.1.2/docs/research/CAPABILITY_MATRIX.md
+[55]: https://github.com/alex-1974/imageio-d/pull/55
+[56]: https://github.com/alex-1974/imageio-d/pull/56
+[58]: https://github.com/alex-1974/imageio-d/pull/58
+[59]: https://github.com/alex-1974/imageio-d/pull/59
+[admission]: FORMAT_ADMISSION.md

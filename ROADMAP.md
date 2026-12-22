@@ -1,12 +1,15 @@
 # Roadmap — research and admission gates
 
-The bounded TIFF, PNG and JPEG package is published through v0.1.2. The
-maintenance release covers native TIFF corrections and technical SubIFD
-inspection. The writer isolation changes are on `develop`. See README and
-CHANGELOG for package scope.
+The bounded TIFF, PNG and JPEG package is published through [v0.1.2](https://github.com/alex-1974/imageio-d/releases/tag/v0.1.2).
+The maintenance release covers native TIFF corrections and technical SubIFD
+inspection. The [capability matrix](docs/research/CAPABILITY_MATRIX.md) records
+the separate `develop` writer, I/O and format work. The
+[issue reconciliation](docs/research/ISSUE_STATUS.md) links the release,
+consumer evidence and remaining verification by issue.
 
-The milestones below preserve the original admission plan. Broader formats
-and deployed Dunia validation have separate qualification gates.
+M0–M6 below preserve the admission plan started in October 2026. The bounded
+release has shipped. Broader formats and deployed Dunia validation have
+separate qualification gates.
 
 ## M0 — Scope and product hypothesis
 
@@ -48,8 +51,7 @@ implement production types yet.
 
 ## M4 — Codec, ownership and performance experiments
 
-Current initial format experiment: bounded Pure-D TIFF core (ADR 0003).
-This does not narrow the product requirement to TIFF or reading only.
+The initial format experiment was the bounded Pure-D TIFF core (ADR 0003).
 JPEG/PNG read and write, TIFF write and other consumer-justified formats need
 their own gates; GeoTIFF, BigTIFF, compression and COG remain separate gates.
 
@@ -80,8 +82,9 @@ oracle/reference, reproducible corpus, memory/ownership/failure contracts,
 DMD/LDC matrix,
 optimized LDC benchmarks, and documented trade-offs. If direct dependencies
 or narrow adapters are sufficient, reject the standalone production package.
-This gate remains open until an actual consumer is available; it does not
-prevent research-only probes or format experiments in M3/M4.
+The [bounded package decision](docs/research/ADMISSION_DECISION.md) and later
+release records apply to the declared 0.1.x scope. Separate admission evidence
+is still required for new variants and actual editor or Dunia deployment.
 
 ## M6 — Conditional implementation
 
@@ -90,10 +93,19 @@ Ddoc/API, module naming and minimal Pure-D format modules, positive/negative
 compile contracts, CI/release gates, licence and consumer smoke. Avoid
 speculative scheduler, cache, backend-wrapper or universal-plugin features.
 
-Current completion tracker: `docs/research/ADMISSION_CHECKLIST.md`.
+Original admission checklist: `docs/research/ADMISSION_CHECKLIST.md`.
 Provisional next format-gate research priorities, conditional on actual
 consumer evidence, are in `docs/research/NEXT_FORMAT_GATE_PRIORITY.md`.
 
-Separate follow-up gates for compression, BigTIFF, GeoTIFF/COG, PNG and JPEG
-are defined in `docs/research/FORMAT_GATES.md`. They are not included in the
-bounded uncompressed TIFF admission decision.
+The original uncompressed TIFF decision preceded the additional compression,
+BigTIFF, GeoTIFF/COG, PNG and JPEG gates in `docs/research/FORMAT_GATES.md`.
+The published subset reflects their subsequent qualification.
+
+## M7 — Released-format consolidation
+
+The [M7 tracker](https://github.com/alex-1974/imageio-d/issues/47) links the
+v0.1.2 qualification, the writer isolation changes on `develop` and the
+[separately qualified format variants](docs/research/RELEASED_VARIANT_QUALIFICATION.md).
+The [remaining validation](docs/research/ISSUE_STATUS.md#outstanding-validation)
+tracks sustained malformed-input testing, an independent-host benchmark
+and actual application acceptance.
