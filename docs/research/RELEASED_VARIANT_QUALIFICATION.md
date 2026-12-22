@@ -86,19 +86,28 @@ thresholds are maximum 16 and mean 2.5 at baseline quality 90, and maximum 25
 and mean 3 for the tile at quality 75. Those thresholds apply to these fixtures.
 
 The optimized LDC runs the public PNG and JPEG APIs over memory, including
-allocation. Each workload warms up and times 12 operations in three separate
-processes. Keep the median nanoseconds per image, bytes and process peak RSS.
+allocation. Each workload warms up and times three PNG writes or 12 calls for
+the other cases in each of three separate processes. Keep the median
+nanoseconds per image, bytes and process peak RSS.
 Pillow times the same read inputs and writes the same 257×193 RGBA8 or gray
 rows with matching text or EXIF. Fixture I/O and reopen validation are outside
 the timed interval. The reference writer uses PNG compression level 6 and
-JPEG quality 90. The PNG writer in imageio-d uses filter 0 and stored Deflate
-blocks. The oracle reports filter sets and encoded sizes as well as elapsed
-time, since filter choice and compression change the amount of work and the
-output substantially. Both JPEG writers use quality 90 and their own entropy
-tables. These are end-to-end comparisons. Use the existing [JPEG kernel
-benchmark][jpeg-bench] to attribute entropy or DCT costs and [PNG filter and
-compression comparisons][png-bench] for candidate encoder changes. Repeat on
-a real editor or scientific workload before making an optimization decision.
+JPEG quality 90. The PNG writer in imageio-d uses filter 0 and the pinned
+provider's fixed-Huffman LZ77 path behind `encodeZlibStored`. On this fixture it
+emits 208,977 bytes. Pillow chooses filters 1 and 4 and emits 7,425 bytes. The
+oracle reports filter sets, the initial Deflate block type and encoded sizes
+alongside elapsed time. The existing [PNG filter and compression probes][png-bench]
+found shorter encodes with the bounded hash-chain provider on a separate
+128×128 RGB8 fixture. A candidate for the released writer needs an equivalent
+output and a memory and size comparison on an editor's images.
+
+Both JPEG writers use quality 90 and their own entropy tables. The current
+suite measures full public calls. The [paired JPEG kernel benchmark][jpeg-bench]
+found lower median encode time with the packed entropy writer on several
+images, with byte-identical output in those comparisons. Separate profiles
+sampled a material FDCT share. Paired dense and sparse IDCT timings varied
+with the workload and host drift. Carry forward those controls and the
+same-file pixel tolerance when isolating a new entropy or DCT candidate.
 
 [admission]: FORMAT_ADMISSION.md
 [handoff]: CONSUMER_VALIDATION.md

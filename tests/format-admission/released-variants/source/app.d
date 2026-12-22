@@ -304,11 +304,15 @@ private void measure(string corpus, string workload)
     const exif = load(corpus, "orientation.exif");
     options.jpeg.metadata.exif = exif;
     const stride = width * request.components;
-    auto warm = new MemorySink;
-    assert(writeImage(warm, request, pixels, stride, options).complete);
-    assert(readImage(reference).complete);
+    if (isWrite)
+    {
+        auto warm = new MemorySink;
+        assert(writeImage(warm, request, pixels, stride, options).complete);
+    }
+    else
+        assert(readImage(reference).complete);
 
-    enum repetitions = 12;
+    const repetitions = workload == "png-write" ? 3 : 12;
     size_t bytes, checksum;
     StopWatch watch;
     watch.start();

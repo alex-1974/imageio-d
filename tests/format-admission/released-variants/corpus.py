@@ -142,7 +142,7 @@ def generate(directory):
     print("Pillow validated Adam7, progressive JPEG and Adobe CMYK; tifffile verified the Classic/BigTIFF witnesses")
 
 
-def png_filters(data):
+def png_coding(data):
     offset = len(PNG_MAGIC)
     compressed = bytearray()
     while offset < len(data):
@@ -153,7 +153,8 @@ def png_filters(data):
     filtered = zlib.decompress(compressed)
     stride = WIDTH * 4 + 1
     assert len(filtered) == HEIGHT * stride
-    return sorted(set(filtered[0::stride]))
+    first_block_type = (compressed[2] >> 1) & 3
+    return sorted(set(filtered[0::stride])), first_block_type
 
 
 def benchmark(operation, repeats=12, rounds=3):
@@ -228,14 +229,16 @@ def verify(directory, path):
             return image.tobytes()
 
     reference_png = png_write()
-    print(f"PNG output D {path.stat().st_size} bytes, filters {png_filters(path.read_bytes())}; "
-          f"Pillow {len(reference_png)} bytes, filters {png_filters(reference_png)}")
+    native_filters, native_block_type = png_coding(path.read_bytes())
+    reference_filters, reference_block_type = png_coding(reference_png)
+    print(f"PNG output D {path.stat().st_size} bytes, filters {native_filters}, first Deflate BTYPE {native_block_type}; "
+          f"Pillow {len(reference_png)} bytes, filters {reference_filters}, first Deflate BTYPE {reference_block_type}")
     print(f"JPEG output D {jpeg_path.stat().st_size} bytes; Pillow {len(jpeg_write())} bytes")
     for name, operation in (
         ("png-read", lambda: reference_read(same_png)), ("png-write", png_write),
         ("jpeg-read", lambda: reference_read(same_jpeg)), ("jpeg-write", jpeg_write),
     ):
-        print("Pillow", name, benchmark(operation))
+        print("Pillow", name, benchmark(operation, repeats=3 if name == "png-write" else 12))
 
 
 if __name__ == "__main__":
