@@ -111,21 +111,28 @@ package(imageio) ImageWriteResult writeBaselineJpeg(ByteSink sink, JpegWriteInfo
     if (info.width > ushort.max || info.height > ushort.max
         || metadata.exif.length > 65533 || metadata.icc.length > 65519 * 255)
         return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
+    if (sampling > Sampling.s420 || (info.components == 1 && sampling != Sampling.s444))
+        return ImageWriteResult(ImageWriteError.unsupportedRepresentation);
     if (cast(ulong)info.width * info.height > Limits.init.maxPixels)
         return ImageWriteResult(ImageWriteError.outputLimitExceeded);
     const rowBytes = cast(size_t)info.width * info.components;
     if (rowStride < rowBytes || rowBytes > source.length
         || info.height - 1 > (source.length - rowBytes) / rowStride)
         return ImageWriteResult(ImageWriteError.truncatedInput);
-    const metadataBytes = metadata.exif.length + cast(ulong)metadata.icc.length
-        + ((metadata.icc.length + 65518) / 65519) * 18;
-    const estimate = cast(ulong)rowBytes * info.height * 2 + 64 * 1024 + metadataBytes;
-    size_t capacity = estimate > size_t.max ? size_t.max : cast(size_t)estimate;
-    if (capacity > options.maximumOutputBytes)
-        capacity = options.maximumOutputBytes;
-    if (capacity == 0)
+    // The pinned encoder requires a conservative buffer for all padded MCUs
+    // up front. Match its bound, including metadata segment framing.
+    const horizontal = sampling == Sampling.s444 ? 1 : 2;
+    const vertical = sampling == Sampling.s420 ? 2 : 1;
+    const mcuWidth = 8 * horizontal, mcuHeight = 8 * vertical;
+    const across = (info.width + mcuWidth - 1) / mcuWidth;
+    const down = (info.height + mcuHeight - 1) / mcuHeight;
+    const blocksPerMcu = info.components == 1 ? 1 : horizontal * vertical + 2;
+    const exifBytes = metadata.exif.length ? metadata.exif.length + 4UL : 0;
+    const iccBytes = metadata.icc.length + ((metadata.icc.length + 65518) / 65519) * 18UL;
+    const capacity = 1024 + cast(ulong)across * down * blocksPerMcu * 512 + exifBytes + iccBytes;
+    if (capacity > Limits.init.maxFileBytes || capacity > options.maximumOutputBytes)
         return ImageWriteResult(ImageWriteError.outputLimitExceeded);
-    auto output = new ubyte[](capacity);
+    auto output = new ubyte[](cast(size_t)capacity);
     auto codec = encodeJpeg(Info(info.width, info.height, info.components), source,
         rowStride, output[], EncodeOptions(quality, sampling,
             restartInterval, hasMetadata ? JpegMetadataPolicy.copy
