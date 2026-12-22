@@ -1,0 +1,28 @@
+name: Released PNG JPEG TIFF variants
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - source/**
+      - dub.sdl
+      - dub.selections.json
+      - tests/format-admission/released-variants/**
+      - tools/check-format-admission.py
+      - docs/research/RELEASED_VARIANT_QUALIFICATION.md
+      - .github/workflows/format-admission.yml
+      - .github/workflows/released-variants-admission.yml
+  push:
+    branches: [develop]
+  schedule:
+    - cron: '47 6 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  released-variants:
+    uses: ./.github/workflows/format-admission.yml
+    with:
+      suite: released-variants

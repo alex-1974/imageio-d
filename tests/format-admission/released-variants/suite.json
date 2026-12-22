@@ -1,0 +1,3 @@
+{
+  "benchmarks": ["png-read", "png-write", "jpeg-read", "jpeg-write"]
+}

@@ -46,6 +46,9 @@ The [camera RAW record](CAMERA_RAW_RESEARCH.md) qualifies native DNG and
 selected NEF mosaics and a narrow DNG re-export in research.
 The [HDR, scientific and texture inventory](FORMAT_EXTENSION_INVENTORY.md)
 records separate core read/write decisions and executable reference checks.
+The [released PNG, JPEG and TIFF record](RELEASED_VARIANT_QUALIFICATION.md)
+tracks read and write gaps, published fallback behavior, independent baseline
+measurements, and the real Sentinel-2 consumer handoff.
 
 ## Reusable CI job
 
