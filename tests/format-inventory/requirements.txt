@@ -1,0 +1,10 @@
+astropy==8.0.3
+astropy-iers-data==0.2026.12.21.0.35.56
+imagecodecs==2026.11.11
+numpy==2.4.6
+OpenEXR==3.5.5
+packaging==26.4
+pillow==12.3.0
+pydicom==3.0.2
+pyerfa==2.0.1.5
+PyYAML==6.0.5
