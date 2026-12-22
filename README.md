@@ -1,12 +1,14 @@
 # imageio-d — Bounded image I/O for D
 
-**Status: bounded 0.1.x public package.**
+The latest published version is [v0.1.2](https://github.com/alex-1974/imageio-d/releases/tag/v0.1.2).
+The [published capability matrix](docs/research/CAPABILITY_MATRIX.md) defines
+the TIFF, JPEG and PNG contract. The v0.1.2 maintenance release corrected
+native TIFF and added raw SubIFD presence and count for inspection.
 
-No preview or partial release is implied. The 0.1.x release line has a
-declared supported subset and requires qualified
-read/write support for TIFF, JPEG and PNG, including their declared metadata,
-failure, ownership and consumer contracts. Research probes do not count as
-release support.
+This README describes `develop`, including the common read/write API,
+format capabilities and codec profiles added after v0.1.2. For published
+entry points, use the [v0.1.2 README](https://github.com/alex-1974/imageio-d/blob/v0.1.2/README.md).
+The [issue status](docs/research/ISSUE_STATUS.md) links release and consumer evidence.
 
 Use the [format admission record and CI gate](docs/research/FORMAT_ADMISSION.md)
 when proposing a new format or supported variant.
@@ -211,15 +213,13 @@ The existing `ImageWriteRequest` overloads continue to write classic TIFF.
 The TIFF-specific level, tiled and compressed writer APIs remain available
 alongside the new common overloads.
 
-## Release requirement
+## Qualifying release changes
 
-The release target is a complete, explicitly declared Read/Write contract for
-TIFF, JPEG and PNG. Each format still needs its own supported-variant matrix,
-native-sample and metadata policy, malformed-input and partial-I/O contract,
-ownership/lifetime rules, DMD/LDC evidence, performance qualification and a
-real read-to-processing-to-write consumer test. Unsupported variants must be
-reported explicitly; they must not be presented as supported by a partial
-probe.
+Each new read or write profile needs declared variants, native sample and
+metadata rules, malformed-input and partial-I/O checks, ownership and limits,
+DMD/LDC and independent reference evidence, and a relevant consumer workflow.
+Use the [variant qualification](docs/research/RELEASED_VARIANT_QUALIFICATION.md)
+for the open PNG, JPEG and TIFF slices.
 
 Format detection uses the content signature. File extensions and HTTP content
 types are hints only. The decoder returns technical `ImageRegion` data; it
@@ -364,8 +364,8 @@ image meaning and processing. Applications or thin adapters select source,
 semantic binding and export policy. Generated imagery must not require I/O.
 See `docs/adr/0006-image-io-for-imagery.md` and
 `docs/research/CONSUMER_READ_WRITE.md`.
-Current per-format research evidence and explicit gaps are in
-`docs/research/CAPABILITY_MATRIX.md`; the first PNG read/write experiment is
+Current profiles, historical evidence and explicit gaps are in the
+[capability matrix](docs/research/CAPABILITY_MATRIX.md). The first PNG read/write experiment is
 under `experiments/png_rw/`. It now includes row-bounded IDAT decoding,
 technical indexed/packed reads and an explicit fast stored-row write option;
 the adaptive-filter, provider-backed fast-Deflate and conservative metadata-transfer
@@ -375,8 +375,6 @@ uncompressed classic-TIFF writer oracle is under `experiments/tiff_write/`,
 and `experiments/jpeg_gate/` now includes a bounded Pure-D baseline JPEG
 read/write experiment with independent DMD/LDC oracles and explicit variant
 limits.
-These research notes do not expand the v0.1.1 supported subset or imply
-support for variants not listed in the release contract.
 For JPEG specifically, the RGB8 transforms in the internal oracle are not a
 proposed production colour API: native components and explicit `color-d`/
 application conversion are the research direction in
@@ -388,4 +386,7 @@ An additional research-only native-plane read–modify–write surrogate now
 preflights EXIF/ICC and unknown APP/COM markers, then checks explicit metadata
 copy or discard; it is not a real editor or `imagery-d` consumer test.
 
-Compiler comparison on the published baseline: [matrix scope and receipts](docs/compiler-matrix-adoption.md). This develop rollout does not publish the separate0.1.2 candidate.
+The [December 2026 compiler rollout](docs/compiler-matrix-adoption.md) records
+the comparison on the v0.1.1 baseline while v0.1.2 was held. The later
+[v0.1.2 release qualification](docs/research/ISSUE_STATUS.md#publication-and-consumer-evidence)
+links the native TIFF and SubIFD receipts and publication checks.
