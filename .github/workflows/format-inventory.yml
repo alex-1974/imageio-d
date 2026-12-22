@@ -1,0 +1,52 @@
+name: Format inventory reference I/O
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - docs/research/FORMAT_EXTENSION_INVENTORY.md
+      - tests/format-inventory/**
+      - .github/workflows/format-inventory.yml
+  push:
+    branches: [develop]
+    paths:
+      - docs/research/FORMAT_EXTENSION_INVENTORY.md
+      - tests/format-inventory/**
+      - .github/workflows/format-inventory.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reference-io:
+    name: Research reference reads and writes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Python oracles
+        run: |
+          python3 -m pip install --only-binary=:all: -r tests/format-inventory/requirements.txt
+      - name: Exercise all eight reference formats
+        run: |
+          ktx_dir="$(mktemp -d "$RUNNER_TEMP/ktx.XXXXXX")"
+          asset="KTX-Software-4.4.2-Linux-x86_64.tar.bz2"
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            "https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/$asset" \
+            --output "$ktx_dir/$asset"
+          printf '%s  %s\n' a8781bad05f9624edbf910b7f258cd0a4ba7d3e63b49ecc0a0ab440bf6a0a245 \
+            "$ktx_dir/$asset" | sha256sum --check
+          tar -xjf "$ktx_dir/$asset" --directory "$ktx_dir"
+          python3 tests/format-inventory/check_reference_io.py \
+            --ktx "$ktx_dir/KTX-Software-4.4.2-Linux-x86_64/bin/ktx" \
+            --output evidence/format-inventory
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: format-inventory-evidence
+          path: evidence/format-inventory/
+          if-no-files-found: warn
